@@ -13,6 +13,7 @@ export * from "./accounts/accounts";
 export * from "./admin/index";
 export * from "./auth/user_password_reset";
 export * from "./auth/user_psw_change";
+export * from "./catalog/catalog_export_csv";
 export * from "./catalog/eci/index";
 export * from "./catalog/labors/index";
 export * from "./catalog/materials/index";
