@@ -73,11 +73,13 @@ registerApiSession('estimate/generate_word', async (req, res, session) => {
         const estimateData = await genEstimateDataWithPipeline(estimateId);
         const html = generateEstimateHTML(estimateData, req.t, getExportOpts(req))
             .replace(/<img[^>]*src="data:[^"]*"[^>]*>/gi, '')
-            .replace(/<link[^>]*googleapis[^>]*>/gi, '');
+            .replace(/<link[^>]*>/gi, '')
+            .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '');
 
         // @ts-ignore - html-to-docx doesn't have type definitions
         const buffer = await HTMLtoDOCX(html, null, {
             orientation: 'landscape',
+            decodeUnicode: true,
             margins: {
                 top: 1440,
                 right: 1440,
@@ -182,11 +184,13 @@ registerApiSession('estimate/generate_boq_word', async (req, res, session) => {
         const estimateData = await genEstimateDataWithPipeline(estimateId);
         const html = generateBoQHTML(estimateData, req.t, { otherCostsMode, selectedCostNames })
             .replace(/<img[^>]*src="data:[^"]*"[^>]*>/gi, '')
-            .replace(/<link[^>]*googleapis[^>]*>/gi, '');
+            .replace(/<link[^>]*>/gi, '')
+            .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '');
 
         // @ts-ignore - html-to-docx doesn't have type definitions
         const buffer = await HTMLtoDOCX(html, null, {
             orientation: 'landscape',
+            decodeUnicode: true,
             margins: {
                 top: 1440,
                 right: 1440,
