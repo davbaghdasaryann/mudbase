@@ -247,6 +247,19 @@ registerApiSession('estimate/import_csv', async (req, res, session) => {
         }
     }
 
+    // Restore other expenses from expense rows
+    const expenseRows = rows.slice(1).filter(r => (r[cols.type >= 0 ? cols.type : 4] ?? '').trim().toLowerCase() === 'expense');
+    if (expenseRows.length > 0) {
+        const otherExpenses = expenseRows.map(r => {
+            const nameCell = (r[cols.name >= 0 ? cols.name : 6] ?? '').trim();
+            const valueCell = (r[cols.laborHours >= 0 ? cols.laborHours : 11] ?? '').trim();
+            return { [nameCell]: parseFloat(valueCell) || 0 };
+        }).filter(e => Object.keys(e)[0]);
+        if (otherExpenses.length > 0) {
+            await Db.getEstimatesCollection().updateOne({ _id: estimateId }, { $set: { otherExpenses } });
+        }
+    }
+
     await updateEstimateCostById(estimateId);
 
     respondJsonData(res, { ok: true, importedCount, skippedCount });

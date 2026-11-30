@@ -111,6 +111,17 @@ registerApiSession('estimate/export_csv', async (req, res, session) => {
         }
     }
 
+    // Other expenses section (blank line separator, then one row per expense)
+    const otherExpenses = Array.isArray(estimate!.otherExpenses) ? estimate!.otherExpenses : [];
+    if (otherExpenses.length > 0) {
+        lines.push(''); // blank separator
+        for (const exp of otherExpenses) {
+            const key = Object.keys(exp)[0];
+            if (!key || key === 'typeOfCost') continue;
+            lines.push(csvRow(['', '', '', '', 'expense', '', key, '', '', '', '', exp[key]]));
+        }
+    }
+
     const csv = lines.join('\r\n');
     const safeName = (estimate!.name ?? 'estimate').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40);
     const today = new Date().toISOString().slice(0, 10);
