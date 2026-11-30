@@ -72,7 +72,8 @@ registerApiSession('estimate/generate_word', async (req, res, session) => {
 
         const estimateData = await genEstimateDataWithPipeline(estimateId);
         const html = generateEstimateHTML(estimateData, req.t, getExportOpts(req))
-            .replace(/<img[^>]*src="data:[^"]*"[^>]*>/gi, ''); // strip data-URI images (unsupported by html-to-docx)
+            .replace(/<img[^>]*src="data:[^"]*"[^>]*>/gi, '')
+            .replace(/<link[^>]*googleapis[^>]*>/gi, '');
 
         // @ts-ignore - html-to-docx doesn't have type definitions
         const buffer = await HTMLtoDOCX(html, null, {
@@ -180,7 +181,8 @@ registerApiSession('estimate/generate_boq_word', async (req, res, session) => {
         const selectedCostNames = parseSelectedCostNames(req);
         const estimateData = await genEstimateDataWithPipeline(estimateId);
         const html = generateBoQHTML(estimateData, req.t, { otherCostsMode, selectedCostNames })
-            .replace(/<img[^>]*src="data:[^"]*"[^>]*>/gi, '');
+            .replace(/<img[^>]*src="data:[^"]*"[^>]*>/gi, '')
+            .replace(/<link[^>]*googleapis[^>]*>/gi, '');
 
         // @ts-ignore - html-to-docx doesn't have type definitions
         const buffer = await HTMLtoDOCX(html, null, {

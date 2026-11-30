@@ -684,6 +684,32 @@ export default function EstimatePageDialog(props: EstimatePageDialogProps) {
                         borderRadius: '0 4px 4px 4px',
                         overflow: 'visible',
                     }}>
+                        {/* CSV inline buttons — top right */}
+                        <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 1, mb: 1 }}>
+                            <Button
+                                size="small"
+                                variant="outlined"
+                                startIcon={<DownloadIcon sx={{ fontSize: 14 }} />}
+                                onClick={handleCsvExport}
+                                sx={{ fontSize: '0.7rem', textTransform: 'none', py: 0.25, px: 1, borderColor: '#00ABBE', color: '#00ABBE', '&:hover': { borderColor: '#008fa0', backgroundColor: 'rgba(0,171,190,0.08)' } }}
+                            >
+                                CSV
+                            </Button>
+                            <Button
+                                size="small"
+                                variant="outlined"
+                                startIcon={csvImporting ? <CircularProgress size={12} /> : <UploadIcon sx={{ fontSize: 14 }} />}
+                                onClick={() => csvImportInputRef.current?.click()}
+                                sx={{ fontSize: '0.7rem', textTransform: 'none', py: 0.25, px: 1, borderColor: '#00ABBE', color: '#00ABBE', '&:hover': { borderColor: '#008fa0', backgroundColor: 'rgba(0,171,190,0.08)' } }}
+                            >
+                                {t('Import')} CSV
+                            </Button>
+                            {csvImportMsg && (
+                                <Typography variant="caption" sx={{ color: csvImportMsg.includes('failed') ? 'error.main' : 'success.main', fontSize: '0.7rem' }}>
+                                    {csvImportMsg}
+                                </Typography>
+                            )}
+                        </Box>
                         <Box sx={{
                             display: 'flex',
                             gap: { xs: 1.5, md: 2, lg: 2.5 },
@@ -784,35 +810,6 @@ export default function EstimatePageDialog(props: EstimatePageDialogProps) {
                             ))}
                         </Box>
 
-                        {/* CSV row */}
-                        <Box sx={{ mt: 1.5, pt: 1.5, borderTop: '1px solid rgba(0,171,190,0.2)', display: 'flex', gap: 2, justifyContent: 'center', alignItems: 'center' }}>
-                            {[
-                                { label: 'Export', sublabel: 'CSV', icon: <DownloadIcon sx={{ fontSize: 22, color: '#00ABBE' }} />, onClick: handleCsvExport },
-                                { label: 'Import', sublabel: 'CSV', icon: csvImporting ? <CircularProgress size={22} /> : <UploadIcon sx={{ fontSize: 22, color: '#00ABBE' }} />, onClick: () => csvImportInputRef.current?.click() },
-                            ].map((item) => (
-                                <Box
-                                    key={item.label}
-                                    onClick={item.onClick}
-                                    sx={{
-                                        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-                                        p: 1, backgroundColor: 'transparent', borderRadius: 2, cursor: 'pointer',
-                                        width: { xs: 85, md: 100, lg: 115 }, minHeight: { xs: 55, md: 65, lg: 70 },
-                                        boxShadow: '0 4px 6px rgba(0,0,0,0.15)',
-                                        transition: 'all 0.2s',
-                                        '&:hover': { boxShadow: '0 6px 10px rgba(0,0,0,0.2)', transform: 'translateY(-2px)' },
-                                    }}
-                                >
-                                    <Box sx={{ mb: 0.25 }}>{item.icon}</Box>
-                                    <Typography variant="caption" align="center" sx={{ fontWeight: 500, fontSize: '0.65rem', lineHeight: 1.2 }}>{t(item.label)}</Typography>
-                                    <Typography variant="caption" align="center" sx={{ fontWeight: 500, fontSize: '0.65rem', lineHeight: 1.2 }}>{item.sublabel}</Typography>
-                                </Box>
-                            ))}
-                            {csvImportMsg && (
-                                <Typography variant="caption" sx={{ color: csvImportMsg.includes('failed') ? 'error.main' : 'success.main', fontSize: '0.7rem' }}>
-                                    {csvImportMsg}
-                                </Typography>
-                            )}
-                        </Box>
                         <input ref={csvImportInputRef} type="file" accept=".csv" style={{ display: 'none' }} onChange={handleCsvImportChange} />
                     </Box>
                 )}
