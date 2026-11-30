@@ -259,6 +259,7 @@ async function getMeasurementUnit(mesurmentUnitId: ObjectId) {
 }
 
 function transformArray(arr: any) {
+    if (!Array.isArray(arr)) return [];
     return arr.map((item: any) => {
         const key = Object.keys(item)[0];
         return {
@@ -362,7 +363,7 @@ async function genEstimateDataWithPipeline(estimateId: string) {
             $addFields: {
                 expences: {
                     $map: {
-                        input: '$otherExpenses',
+                        input: {$ifNull: ['$otherExpenses', []]},
                         as: 'e',
                         in: {
                             $let: {

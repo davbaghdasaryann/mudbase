@@ -30,7 +30,7 @@ export function generateEstimateHTML(data: any, t: TFunction, opts: ExportOption
     const groupMode = opts.groupMode ?? 'closed';
     const otherCostsMode = opts.otherCostsMode ?? 'separated';
 
-    const totalOtherPct = (data.expences as any[]).reduce((sum: number, e: any) => {
+    const totalOtherPct = ((data.expences ?? []) as any[]).reduce((sum: number, e: any) => {
         if (e.name === 'typeOfCost') return sum;
         return sum + (Number(e.value) || 0);
     }, 0);
@@ -600,7 +600,7 @@ html += `
                 <td class="subsection" colspan="2">${formatEstimateCurrency(data.estimate.totalCostWithOtherExpenses - data.estimate.totalCost)}</td>
             </tr>
         `;
-        for (const expence of data.expences) {
+        for (const expence of (data.expences ?? [])) {
             if (expence.name === 'typeOfCost') continue;
             html += `
                 <tr>
@@ -666,7 +666,7 @@ function formatEstimateCurrencySymbol(value: number) {
 export function generateBoQHTML(data: any, t: TFunction, opts: ExportOptions = {}) {
     const otherCostsMode = opts.otherCostsMode ?? 'separated';
     const estimate = data.estimate;
-    const allExpences = (data.expences as any[]).filter((e: any) => e.name !== 'typeOfCost');
+    const allExpences = ((data.expences ?? []) as any[]).filter((e: any) => e.name !== 'typeOfCost');
     const selectedCostNames = opts.selectedCostNames;
 
     // Split expenses: included in unit price vs shown as separate section
@@ -977,7 +977,7 @@ export async function generateEstimateExcel(data: any, t: TFunction, opts: Expor
     const otherCostsMode = opts.otherCostsMode ?? 'separated';
     const estimate = data.estimate;
 
-    const totalOtherPct = (data.expences as any[]).reduce((sum: number, e: any) => {
+    const totalOtherPct = ((data.expences ?? []) as any[]).reduce((sum: number, e: any) => {
         if (e.name === 'typeOfCost') return sum;
         return sum + (Number(e.value) || 0);
     }, 0);
@@ -1170,7 +1170,7 @@ export async function generateEstimateExcel(data: any, t: TFunction, opts: Expor
         dataCell(ws, rowIdx, 16, Math.round(estimate.totalCostWithOtherExpenses - estimate.totalCost), { bold: true, bg: BLUE, num: true });
         rowIdx++;
 
-        for (const expence of data.expences) {
+        for (const expence of (data.expences ?? [])) {
             if (expence.name === 'typeOfCost') continue;
             ws.mergeCells(rowIdx, 1, rowIdx, 14);
             dataCell(ws, rowIdx, 1, t(expence.name), { align: 'left' });
