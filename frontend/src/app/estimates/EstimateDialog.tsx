@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'next/navigation';
 
@@ -25,6 +25,8 @@ import AccountCircleOutlinedIcon from '@mui/icons-material/AccountCircleOutlined
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import PercentIcon from '@mui/icons-material/Percent';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
+import DownloadIcon from '@mui/icons-material/Download';
+import UploadIcon from '@mui/icons-material/Upload';
 
 import ImgElement from '@/tsui/DomElements/ImgElement';
 import EstimateInfoAccordionContent from '@/components/estimate/EstimateInfoAccordionContent';
@@ -86,6 +88,39 @@ export default function EstimatePageDialog(props: EstimatePageDialogProps) {
     const [boqExpenses, setBoqExpenses] = useState<{ name: string; value: number }[]>([]);
     const [selectedCostNames, setSelectedCostNames] = useState<string[]>([]);
     const [updateDataModalOpen, setUpdateDataModalOpen] = useState(false);
+    const csvImportInputRef = useRef<HTMLInputElement>(null);
+    const [csvImporting, setCsvImporting] = useState(false);
+    const [csvImportMsg, setCsvImportMsg] = useState<string | null>(null);
+
+    const handleCsvExport = useCallback(() => {
+        window.open(`/api/v1/estimate/export_csv?estimateId=${props.estimateId}`, '_blank');
+    }, [props.estimateId]);
+
+    const handleCsvImportChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        e.target.value = '';
+        const ok = await confirmDialog(t('This will replace ALL existing items in this estimate. Continue?'));
+        if (!ok) return;
+        setCsvImporting(true);
+        setCsvImportMsg(null);
+        try {
+            const formData = new FormData();
+            formData.append('file', file);
+            const res = await fetch(`/api/v1/estimate/import_csv?estimateId=${props.estimateId}`, { method: 'POST', body: formData });
+            const data = await res.json();
+            if (data.ok) {
+                setCsvImportMsg(`${t('Imported')} ${data.importedCount} ${t('items')}${data.skippedCount > 0 ? ` (${data.skippedCount} ${t('skipped')})` : ''}`);
+                if (props.onConfirm) props.onConfirm();
+            } else {
+                setCsvImportMsg(data.error?.message ?? t('Import failed'));
+            }
+        } catch {
+            setCsvImportMsg(t('Import failed'));
+        } finally {
+            setCsvImporting(false);
+        }
+    }, [props.estimateId, props.onConfirm, t]);
 
     // const [progIndic, setProgIndic] = useState(false);
 
@@ -647,7 +682,6 @@ export default function EstimatePageDialog(props: EstimatePageDialogProps) {
                         border: '1px solid #00ABBE',
                         borderTop: 0,
                         borderRadius: '0 4px 4px 4px',
-                        height: 130,
                         overflow: 'visible',
                     }}>
                         <Box sx={{
@@ -749,6 +783,37 @@ export default function EstimatePageDialog(props: EstimatePageDialogProps) {
                                 </Box>
                             ))}
                         </Box>
+
+                        {/* CSV row */}
+                        <Box sx={{ mt: 1.5, pt: 1.5, borderTop: '1px solid rgba(0,171,190,0.2)', display: 'flex', gap: 2, justifyContent: 'center', alignItems: 'center' }}>
+                            {[
+                                { label: 'Export', sublabel: 'CSV', icon: <DownloadIcon sx={{ fontSize: 22, color: '#00ABBE' }} />, onClick: handleCsvExport },
+                                { label: 'Import', sublabel: 'CSV', icon: csvImporting ? <CircularProgress size={22} /> : <UploadIcon sx={{ fontSize: 22, color: '#00ABBE' }} />, onClick: () => csvImportInputRef.current?.click() },
+                            ].map((item) => (
+                                <Box
+                                    key={item.label}
+                                    onClick={item.onClick}
+                                    sx={{
+                                        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                                        p: 1, backgroundColor: 'transparent', borderRadius: 2, cursor: 'pointer',
+                                        width: { xs: 85, md: 100, lg: 115 }, minHeight: { xs: 55, md: 65, lg: 70 },
+                                        boxShadow: '0 4px 6px rgba(0,0,0,0.15)',
+                                        transition: 'all 0.2s',
+                                        '&:hover': { boxShadow: '0 6px 10px rgba(0,0,0,0.2)', transform: 'translateY(-2px)' },
+                                    }}
+                                >
+                                    <Box sx={{ mb: 0.25 }}>{item.icon}</Box>
+                                    <Typography variant="caption" align="center" sx={{ fontWeight: 500, fontSize: '0.65rem', lineHeight: 1.2 }}>{t(item.label)}</Typography>
+                                    <Typography variant="caption" align="center" sx={{ fontWeight: 500, fontSize: '0.65rem', lineHeight: 1.2 }}>{item.sublabel}</Typography>
+                                </Box>
+                            ))}
+                            {csvImportMsg && (
+                                <Typography variant="caption" sx={{ color: csvImportMsg.includes('failed') ? 'error.main' : 'success.main', fontSize: '0.7rem' }}>
+                                    {csvImportMsg}
+                                </Typography>
+                            )}
+                        </Box>
+                        <input ref={csvImportInputRef} type="file" accept=".csv" style={{ display: 'none' }} onChange={handleCsvImportChange} />
                     </Box>
                 )}
                 {/* Analysis Tab Content */}
