@@ -1,5 +1,4 @@
 import {ObjectId} from 'mongodb';
-import JSZip from 'jszip';
 
 import {registerApiSession} from '@src/server/register';
 import {respondHtml, respondJsonData, respondPdf} from '@tsback/req/req_response';
@@ -13,14 +12,6 @@ import {verifyObject} from '@src/tslib/verify';
 import {generateEstimateHTML, generateBoQHTML, generateEstimateExcel} from '@/lib/estimate_pdf';
 import { assertObject } from '@/tslib/assert';
 
-/** Fix html-to-docx bug: w:gridSpan w:val="0" is invalid OOXML; Word rejects the file. Remove those elements. */
-async function fixDocxGridSpan(buffer: Buffer): Promise<Buffer> {
-    const zip = await JSZip.loadAsync(buffer);
-    const docXml = await zip.file('word/document.xml')!.async('string');
-    const fixed = docXml.replace(/<w:gridSpan w:val="0"\s*\/>/g, '');
-    zip.file('word/document.xml', fixed);
-    return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
-}
 
 function getExportOpts(req: any) {
     return {
@@ -84,15 +75,15 @@ registerApiSession('estimate/generate_word', async (req, res, session) => {
         const html = generateEstimateHTML(estimateData, req.t, getExportOpts(req))
             .replace(/<img[^>]*src="data:[^"]*"[^>]*>/gi, '')
             .replace(/<link[^>]*>/gi, '')
-            .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '');
+            .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
+            .replace(/\s*rowspan="\d+"/gi, ''); // prevent html-to-docx gridSpan=0 bug
 
         // @ts-ignore - html-to-docx doesn't have type definitions
-        const rawBuffer = await HTMLtoDOCX(html, null, {
+        const buffer = await HTMLtoDOCX(html, null, {
             orientation: 'landscape',
             decodeUnicode: true,
             margins: { top: 1440, right: 1440, bottom: 1440, left: 1440 },
         });
-        const buffer = await fixDocxGridSpan(rawBuffer as Buffer);
 
         res.status(200)
             .set({
@@ -191,15 +182,15 @@ registerApiSession('estimate/generate_boq_word', async (req, res, session) => {
         const html = generateBoQHTML(estimateData, req.t, { otherCostsMode, selectedCostNames })
             .replace(/<img[^>]*src="data:[^"]*"[^>]*>/gi, '')
             .replace(/<link[^>]*>/gi, '')
-            .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '');
+            .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
+            .replace(/\s*rowspan="\d+"/gi, ''); // prevent html-to-docx gridSpan=0 bug
 
         // @ts-ignore - html-to-docx doesn't have type definitions
-        const rawBuffer = await HTMLtoDOCX(html, null, {
+        const buffer = await HTMLtoDOCX(html, null, {
             orientation: 'landscape',
             decodeUnicode: true,
             margins: { top: 1440, right: 1440, bottom: 1440, left: 1440 },
         });
-        const buffer = await fixDocxGridSpan(rawBuffer as Buffer);
 
         res.status(200)
             .set({
