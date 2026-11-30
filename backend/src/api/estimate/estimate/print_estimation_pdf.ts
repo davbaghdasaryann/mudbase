@@ -672,22 +672,23 @@ async function genEstimateDataOptimized(estimateId: string) {
         const entry = {
             labor: {
                 ...l,
-                laborItemId: labourItemMap.get(l.laborItemId.toString()) || '',
-                measurementUnitMongoId: unitMap.get(l.measurementUnitMongoId.toString()) || '',
+                laborItemId: l.laborItemId ? labourItemMap.get(l.laborItemId.toString()) || '' : '',
+                measurementUnitMongoId: l.measurementUnitMongoId ? unitMap.get(l.measurementUnitMongoId.toString()) || '' : '',
             },
             materials: [],
         };
         laborsMap.set(l._id.toString(), entry);
-        subsectionsMap.get(l.estimateSubsectionId.toString())!.labors.push(entry);
+        const sub = l.estimateSubsectionId ? subsectionsMap.get(l.estimateSubsectionId.toString()) : undefined;
+        sub?.labors.push(entry);
     });
 
     materials.forEach((m) => {
-        const parent = laborsMap.get(m.estimatedLaborId.toString());
+        const parent = m.estimatedLaborId ? laborsMap.get(m.estimatedLaborId.toString()) : undefined;
         if (!parent) return;
         parent.materials.push({
             ...m,
-            materialItemId: materialItemMap.get(m.materialItemId.toString()) || '',
-            measurementUnitMongoId: unitMap.get(m.measurementUnitMongoId.toString()) || '',
+            materialItemId: m.materialItemId ? materialItemMap.get(m.materialItemId.toString()) || '' : '',
+            measurementUnitMongoId: m.measurementUnitMongoId ? unitMap.get(m.measurementUnitMongoId.toString()) || '' : '',
         });
     });
 
