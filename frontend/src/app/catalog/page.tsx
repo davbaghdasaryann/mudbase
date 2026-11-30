@@ -65,17 +65,31 @@ export default function CatalogsPage() {
                             {session?.user && permissionsSet?.has?.('CAT_MTRL_VW') && <Tab label={<TabLabel icon="materials.svg" label={t('Materials')} />} value='material' />}
                             {session?.user && <Tab label={<TabLabel icon="tools.svg" label={t('Aggregated')} />} value='aggregated' />}
                         </TabList>
-                        {session?.user && (permissionsSet?.has?.('CAT_LBR_VW') || permissionsSet?.has?.('CAT_MTRL_VW')) && (
-                            <Tooltip title={t('Download CSV')} placement='left'>
+                        {session?.user && permissionsSet?.has?.('CAT_LBR_VW') && (
+                            <Tooltip title={t('Download Labor CSV')} placement='left'>
                                 <Button
                                     size='small'
                                     startIcon={<DownloadIcon sx={{ fontSize: 16 }} />}
-                                    href='/api/v1/catalog/export_csv'
+                                    href='/api/v1/catalog/export_csv?type=labor'
+                                    target='_blank'
+                                    rel='noopener noreferrer'
+                                    sx={{ flexShrink: 0, fontSize: '0.75rem', textTransform: 'none', color: 'text.secondary' }}
+                                >
+                                    {t('Labor')} CSV
+                                </Button>
+                            </Tooltip>
+                        )}
+                        {session?.user && permissionsSet?.has?.('CAT_MTRL_VW') && (
+                            <Tooltip title={t('Download Materials CSV')} placement='left'>
+                                <Button
+                                    size='small'
+                                    startIcon={<DownloadIcon sx={{ fontSize: 16 }} />}
+                                    href='/api/v1/catalog/export_csv?type=material'
                                     target='_blank'
                                     rel='noopener noreferrer'
                                     sx={{ mr: 1.5, flexShrink: 0, fontSize: '0.75rem', textTransform: 'none', color: 'text.secondary' }}
                                 >
-                                    CSV
+                                    {t('Materials')} CSV
                                 </Button>
                             </Tooltip>
                         )}
