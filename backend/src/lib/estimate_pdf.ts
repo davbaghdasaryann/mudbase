@@ -4,7 +4,17 @@ import ExcelJS from 'exceljs';
 
 import { TFunction } from 'i18next';
 
+import fs from 'fs';
+import path from 'path';
 import { formatCurrency } from '@/lib/format_currency';
+// Embedded logo for PDF/HTML export (avoids HTTP request from headless renderer)
+const LOGO_DATA_URI = (() => {
+    try {
+        const p = path.join(__dirname, '../../static-new/images/logo_wide.png');
+        return `data:image/png;base64,${fs.readFileSync(p).toString('base64')}`;
+    } catch { return ''; }
+})();
+
 import { fixedToThree, roundToThree } from '@/tslib/parse';
 
 
@@ -266,7 +276,7 @@ html += `
 </div>
 
 <div style="box-sizing: border-box">
-<img src="/images/logo_wide.png" alt="Logo" style="height: 38px; width: auto; margin-right: 20px; margin-top: 5px;"/>
+<img src="${LOGO_DATA_URI}" alt="Logo" style="height: 38px; width: auto; margin-right: 20px; margin-top: 5px;"/>
 
 </div>
 </div>
@@ -823,7 +833,7 @@ ${styles}
     </table>
 </div>
 <div style="box-sizing: border-box">
-<img src="/images/logo_wide.png" alt="Logo" style="height: 38px; width: auto; margin-right: 20px; margin-top: 5px;"/>
+<img src="${LOGO_DATA_URI}" alt="Logo" style="height: 38px; width: auto; margin-right: 20px; margin-top: 5px;"/>
 </div>
 </div>
 `;
