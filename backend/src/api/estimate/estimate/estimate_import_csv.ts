@@ -180,6 +180,16 @@ registerApiSession('estimate/import_csv', async (req, res, session) => {
             const matNorm = norm || (parentLabor.quantity > 0 ? quantity / parentLabor.quantity : 0);
             const matQty = matNorm > 0 ? matNorm * parentLabor.quantity : quantity;
 
+            // Look up latest offer price for this material item
+            let matPrice = 0;
+            if (materialItemId) {
+                const offer = await Db.getMaterialOffersCollection().findOne(
+                    { itemId: materialItemId, accountId: estimate!.accountId },
+                    { sort: { createdAt: -1 } }
+                );
+                if (offer && typeof offer.price === 'number') matPrice = offer.price;
+            }
+
             await materialCol.insertOne({
                 estimateId,
                 estimateSubsectionId: parentLabor.subsectionId,
@@ -189,8 +199,8 @@ registerApiSession('estimate/import_csv', async (req, res, session) => {
                 materialOfferItemName: name || (code ?? ''),
                 materialConsumptionNorm: matNorm,
                 quantity: matQty,
-                averagePrice: 0,
-                changableAveragePrice: 0,
+                averagePrice: matPrice,
+                changableAveragePrice: matPrice,
             } as any);
             importedCount++;
             continue;
