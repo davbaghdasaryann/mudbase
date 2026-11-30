@@ -29,7 +29,7 @@ registerApiSession('estimate/export_csv', async (req, res, session) => {
         .toArray();
 
     const lines: string[] = [];
-    lines.push(csvRow(['Section', 'Subsection', 'Code', 'Name', 'Unit', 'Quantity', 'Unit Price', 'Labor Hours/Unit']));
+    lines.push(csvRow(['Section', 'Subsection', 'Type', 'Code', 'Name', 'Unit', 'Quantity', 'Unit Price', 'Labor Hours/Unit']));
 
     for (const section of sections) {
         const subsections = await Db.getEstimateSubsectionsCollection()
@@ -58,6 +58,7 @@ registerApiSession('estimate/export_csv', async (req, res, session) => {
                 lines.push(csvRow([
                     section.name ?? '',
                     subsection.name ?? '',
+                    'labor',
                     code,
                     item.laborOfferItemName ?? '',
                     unitSymbol,

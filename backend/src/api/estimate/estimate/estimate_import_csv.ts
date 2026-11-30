@@ -81,16 +81,21 @@ registerApiSession('estimate/import_csv', async (req, res, session) => {
     let importedCount = 0;
     let skippedCount = 0;
 
+    // Support both old format (no Type column) and new format (Type column at index 2)
+    const hasTypeCol = rows[0]?.[2]?.trim().toLowerCase() === 'type';
+    const codeIdx = hasTypeCol ? 3 : 2;
+
     for (let ri = 1; ri < rows.length; ri++) {
         const row = rows[ri];
         const sectionName = (row[0] ?? '').trim();
         const subsectionName = (row[1] ?? '').trim();
-        const code = (row[2] ?? '').trim();
-        const name = (row[3] ?? '').trim();
-        // row[4] = unit symbol (not used for lookup — we get unit from catalog)
-        const quantity = parseFloat(row[5] ?? '') || 0;
-        const unitPrice = parseFloat(row[6] ?? '') || 0;
-        const laborHours = parseFloat(row[7] ?? '') || 0;
+        const type = hasTypeCol ? (row[2] ?? 'labor').trim().toLowerCase() : 'labor';
+        const code = (row[codeIdx] ?? '').trim();
+        const name = (row[codeIdx + 1] ?? '').trim();
+        // unit symbol col: not used for lookup
+        const quantity = parseFloat(row[codeIdx + 3] ?? '') || 0;
+        const unitPrice = parseFloat(row[codeIdx + 4] ?? '') || 0;
+        const laborHours = parseFloat(row[codeIdx + 5] ?? '') || 0;
 
         if (!sectionName && !code && !name) continue; // blank row
 
@@ -110,11 +115,12 @@ registerApiSession('estimate/import_csv', async (req, res, session) => {
         }
         const subsectionId = subsectionMap.get(subKey)!;
 
-        // Look up catalog labor item by fullCode
+        // Look up catalog item by fullCode using the correct collection based on type
         let laborItemId: ObjectId | undefined;
         let measurementUnitMongoId: ObjectId | undefined;
         if (code) {
-            const catalogItem = await Db.getLaborItemsCollection().findOne({ fullCode: code });
+            const col = type === 'material' ? Db.getMaterialItemsCollection() : Db.getLaborItemsCollection();
+            const catalogItem = await col.findOne({ fullCode: code });
             if (catalogItem) {
                 laborItemId = catalogItem._id;
                 measurementUnitMongoId = catalogItem.measurementUnitMongoId;
@@ -122,9 +128,10 @@ registerApiSession('estimate/import_csv', async (req, res, session) => {
         }
         if (!laborItemId && !name) { skippedCount++; continue; }
 
-        // If no catalog match, fall back to measurement_unit by symbol (row[4]) or leave undefined
-        if (!measurementUnitMongoId && row[4]) {
-            const unit = await Db.getMeasurementUnitCollection().findOne({ representationSymbol: row[4].trim() });
+        // If no catalog match, fall back to measurement_unit by symbol or leave undefined
+        const unitSymbolCell = row[codeIdx + 2];
+        if (!measurementUnitMongoId && unitSymbolCell) {
+            const unit = await Db.getMeasurementUnitCollection().findOne({ representationSymbol: unitSymbolCell.trim() });
             if (unit) measurementUnitMongoId = unit._id;
         }
         if (!measurementUnitMongoId) { skippedCount++; continue; }
