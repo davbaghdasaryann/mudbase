@@ -693,7 +693,7 @@ export default function EstimatePageDialog(props: EstimatePageDialogProps) {
                                 onClick={handleCsvExport}
                                 sx={{ fontSize: '0.7rem', textTransform: 'none', py: 0.25, px: 1, borderColor: '#00ABBE', color: '#00ABBE', '&:hover': { borderColor: '#008fa0', backgroundColor: 'rgba(0,171,190,0.08)' } }}
                             >
-                                CSV
+                                Export CSV
                             </Button>
                             <Button
                                 size="small"
@@ -702,7 +702,7 @@ export default function EstimatePageDialog(props: EstimatePageDialogProps) {
                                 onClick={() => csvImportInputRef.current?.click()}
                                 sx={{ fontSize: '0.7rem', textTransform: 'none', py: 0.25, px: 1, borderColor: '#00ABBE', color: '#00ABBE', '&:hover': { borderColor: '#008fa0', backgroundColor: 'rgba(0,171,190,0.08)' } }}
                             >
-                                {t('Import')} CSV
+                                Import CSV
                             </Button>
                             {csvImportMsg && (
                                 <Typography variant="caption" sx={{ color: csvImportMsg.includes('failed') ? 'error.main' : 'success.main', fontSize: '0.7rem' }}>
