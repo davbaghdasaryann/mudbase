@@ -247,14 +247,14 @@ registerApiSession('estimate/import_csv', async (req, res, session) => {
         }
     }
 
-    // Restore other expenses from expense rows
-    const expenseRows = rows.slice(1).filter(r => (r[cols.type >= 0 ? cols.type : 4] ?? '').trim().toLowerCase() === 'expense');
-    if (expenseRows.length > 0) {
-        const otherExpenses = expenseRows.map(r => {
-            const nameCell = (r[cols.name >= 0 ? cols.name : 6] ?? '').trim();
-            const valueCell = (r[cols.laborHours >= 0 ? cols.laborHours : 11] ?? '').trim();
+    // Restore other expenses from 'other' type rows (Type col, Name col, Quantity col)
+    const otherRows = rows.slice(1).filter(r => (r[cols.type >= 0 ? cols.type : 4] ?? '').trim().toLowerCase() === 'other');
+    if (otherRows.length > 0) {
+        const otherExpenses = otherRows.map(r => {
+            const nameCell = (r[cols.name] ?? '').trim();
+            const valueCell = (r[cols.quantity] ?? '').trim();
             return { [nameCell]: parseFloat(valueCell) || 0 };
-        }).filter(e => Object.keys(e)[0]);
+        }).filter(e => Object.keys(e)[0] !== '');
         if (otherExpenses.length > 0) {
             await Db.getEstimatesCollection().updateOne({ _id: estimateId }, { $set: { otherExpenses } });
         }

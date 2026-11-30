@@ -111,14 +111,16 @@ registerApiSession('estimate/export_csv', async (req, res, session) => {
         }
     }
 
-    // Other expenses section (blank line separator, then one row per expense)
+    // Other expenses section (blank separator + rows with Type=other)
     const otherExpenses = Array.isArray(estimate!.otherExpenses) ? estimate!.otherExpenses : [];
     if (otherExpenses.length > 0) {
-        lines.push(''); // blank separator
+        lines.push('');
+        const otherSectionName = 'Այլ ծախսեր';
         for (const exp of otherExpenses) {
             const key = Object.keys(exp)[0];
             if (!key || key === 'typeOfCost') continue;
-            lines.push(csvRow(['', '', '', '', 'expense', '', key, '', '', '', '', exp[key]]));
+            rowNum++;
+            lines.push(csvRow([rowNum, '', otherSectionName, '', 'other', '', key, '%', exp[key], '', '', '']));
         }
     }
 
