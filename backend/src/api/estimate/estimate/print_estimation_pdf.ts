@@ -1,4 +1,7 @@
 import {ObjectId} from 'mongodb';
+import { spawnSync } from 'child_process';
+import { fileURLToPath } from 'url';
+import { dirname, join } from 'path';
 
 import {registerApiSession} from '@src/server/register';
 import {respondHtml, respondJsonData, respondPdf} from '@tsback/req/req_response';
@@ -12,6 +15,20 @@ import {verifyObject} from '@src/tslib/verify';
 import {generateEstimateHTML, generateBoQHTML, generateEstimateExcel} from '@/lib/estimate_pdf';
 import { assertObject } from '@/tslib/assert';
 
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+
+/** Fix html-to-docx rowspan bug via Python: removes phantom cells (gridSpan=0) and pads short rows. */
+function fixDocx(buffer: Buffer): Buffer {
+    const script = join(__dirname, 'lib', 'fix_docx.py');
+    const result = spawnSync('python3', [script], { input: buffer, maxBuffer: 20 * 1024 * 1024 });
+    if (result.error || result.status !== 0) {
+        console.error('fixDocx error:', result.error || result.stderr?.toString());
+        return buffer; // return original if fix fails
+    }
+    return result.stdout;
+}
 
 function getExportOpts(req: any) {
     return {
@@ -75,15 +92,15 @@ registerApiSession('estimate/generate_word', async (req, res, session) => {
         const html = generateEstimateHTML(estimateData, req.t, getExportOpts(req))
             .replace(/<img[^>]*src="data:[^"]*"[^>]*>/gi, '')
             .replace(/<link[^>]*>/gi, '')
-            .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
-            .replace(/\s*rowspan="\d+"/gi, ''); // prevent html-to-docx gridSpan=0 bug
+            .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '');
 
         // @ts-ignore - html-to-docx doesn't have type definitions
-        const buffer = await HTMLtoDOCX(html, null, {
+        const rawBuf = await HTMLtoDOCX(html, null, {
             orientation: 'landscape',
             decodeUnicode: true,
             margins: { top: 1440, right: 1440, bottom: 1440, left: 1440 },
         });
+        const buffer = fixDocx(rawBuf as Buffer);
 
         res.status(200)
             .set({
@@ -182,15 +199,15 @@ registerApiSession('estimate/generate_boq_word', async (req, res, session) => {
         const html = generateBoQHTML(estimateData, req.t, { otherCostsMode, selectedCostNames })
             .replace(/<img[^>]*src="data:[^"]*"[^>]*>/gi, '')
             .replace(/<link[^>]*>/gi, '')
-            .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
-            .replace(/\s*rowspan="\d+"/gi, ''); // prevent html-to-docx gridSpan=0 bug
+            .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '');
 
         // @ts-ignore - html-to-docx doesn't have type definitions
-        const buffer = await HTMLtoDOCX(html, null, {
+        const rawBuf = await HTMLtoDOCX(html, null, {
             orientation: 'landscape',
             decodeUnicode: true,
             margins: { top: 1440, right: 1440, bottom: 1440, left: 1440 },
         });
+        const buffer = fixDocx(rawBuf as Buffer);
 
         res.status(200)
             .set({
