@@ -621,17 +621,17 @@ async function genEstimateDataOptimized(estimateId: string) {
 
     // 3) Bulk-fetch the “details” docs we need to join:
     //    all labourItem, materialItem, and unit docs
-    const labourItemIds = Array.from(new Set(labors.map((l) => l.laborItemId.toString()))).map(
+    const labourItemIds = Array.from(new Set(labors.filter(l => l.laborItemId).map((l) => l.laborItemId.toString()))).map(
         (id) => new ObjectId(id)
     );
     const materialItemIds = Array.from(
-        new Set(materials.map((m) => m.materialItemId.toString()))
+        new Set(materials.filter(m => m.materialItemId).map((m) => m.materialItemId.toString()))
     ).map((id) => new ObjectId(id));
 
     const unitIds = Array.from(
         new Set([
-            ...labors.map((l) => l.measurementUnitMongoId.toString()),
-            ...materials.map((m) => m.measurementUnitMongoId.toString()),
+            ...labors.filter(l => l.measurementUnitMongoId).map((l) => l.measurementUnitMongoId.toString()),
+            ...materials.filter(m => m.measurementUnitMongoId).map((m) => m.measurementUnitMongoId.toString()),
         ])
     ).map((id) => new ObjectId(id));
 
