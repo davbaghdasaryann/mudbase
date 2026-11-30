@@ -29,7 +29,9 @@ registerApiSession('estimate/export_csv', async (req, res, session) => {
         .toArray();
 
     const lines: string[] = [];
-    lines.push(csvRow(['Section', 'Subsection', 'Type', 'Code', 'Name', 'Unit', 'Quantity', 'Unit Price', 'Labor Hours/Unit']));
+    lines.push(csvRow(['Row', 'Parent', 'Section', 'Subsection', 'Type', 'Code', 'Name', 'Unit', 'Quantity', 'Norm', 'Unit Price', 'Labor Hours/Unit']));
+
+    let rowNum = 0;
 
     for (const section of sections) {
         const subsections = await Db.getEstimateSubsectionsCollection()
@@ -44,7 +46,9 @@ registerApiSession('estimate/export_csv', async (req, res, session) => {
                 .toArray();
 
             for (const item of laborItems) {
-                // Look up catalog item for code and unit
+                rowNum++;
+                const laborRowNum = rowNum;
+
                 let code = '';
                 let unitSymbol = '';
                 if (item.laborItemId) {
@@ -55,7 +59,10 @@ registerApiSession('estimate/export_csv', async (req, res, session) => {
                     const unit = await Db.getMeasurementUnitCollection().findOne({ _id: new ObjectId(item.measurementUnitMongoId) });
                     if (unit) unitSymbol = unit.representationSymbol ?? '';
                 }
+
                 lines.push(csvRow([
+                    laborRowNum,
+                    '',
                     section.name ?? '',
                     subsection.name ?? '',
                     'labor',
@@ -63,9 +70,43 @@ registerApiSession('estimate/export_csv', async (req, res, session) => {
                     item.laborOfferItemName ?? '',
                     unitSymbol,
                     item.quantity ?? 0,
+                    '',
                     item.changableAveragePrice ?? item.averagePrice ?? 0,
                     item.laborHours ?? 0,
                 ]));
+
+                // Material items linked to this labor row
+                const matItems = await Db.getEstimateMaterialItemsCollection()
+                    .find({ estimatedLaborId: item._id })
+                    .toArray();
+
+                for (const mat of matItems) {
+                    rowNum++;
+                    let matCode = '';
+                    let matUnit = '';
+                    if (mat.materialItemId) {
+                        const catMat = await Db.getMaterialItemsCollection().findOne({ _id: new ObjectId(mat.materialItemId) });
+                        if (catMat) matCode = catMat.fullCode ?? '';
+                    }
+                    if (mat.measurementUnitMongoId) {
+                        const unit = await Db.getMeasurementUnitCollection().findOne({ _id: new ObjectId(mat.measurementUnitMongoId) });
+                        if (unit) matUnit = unit.representationSymbol ?? '';
+                    }
+                    lines.push(csvRow([
+                        rowNum,
+                        laborRowNum,
+                        section.name ?? '',
+                        subsection.name ?? '',
+                        'material',
+                        matCode,
+                        mat.materialOfferItemName ?? '',
+                        matUnit,
+                        mat.quantity ?? 0,
+                        mat.materialConsumptionNorm ?? '',
+                        '',
+                        '',
+                    ]));
+                }
             }
         }
     }

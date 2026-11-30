@@ -41,6 +41,57 @@ function parseCsv(text: string): string[][] {
     return rows;
 }
 
+// Detect column layout from header row.
+// New format: Row, Parent, Section, Subsection, Type, Code, Name, Unit, Quantity, Norm, Unit Price, Labor Hours/Unit
+// Old format: Section, Subsection, Type, Code, Name, Unit, Quantity, Unit Price, Labor Hours/Unit
+interface ColMap {
+    hasRowParent: boolean;   // new format has Row/Parent columns
+    hasNorm: boolean;        // new format has Norm column
+    section: number;
+    subsection: number;
+    type: number;
+    code: number;
+    name: number;
+    unit: number;
+    quantity: number;
+    norm: number | null;
+    unitPrice: number;
+    laborHours: number;
+    row: number | null;
+    parent: number | null;
+}
+
+function detectCols(header: string[]): ColMap {
+    const h = header.map(c => c.trim().toLowerCase());
+    if (h[0] === 'row') {
+        // New format
+        return {
+            hasRowParent: true, hasNorm: h[9] === 'norm',
+            row: 0, parent: 1, section: 2, subsection: 3, type: 4,
+            code: 5, name: 6, unit: 7, quantity: 8,
+            norm: h[9] === 'norm' ? 9 : null,
+            unitPrice: h[9] === 'norm' ? 10 : 9,
+            laborHours: h[9] === 'norm' ? 11 : 10,
+        };
+    }
+    // Old format (Section first, possibly with or without Type col)
+    const hasType = h[2] === 'type';
+    const base = hasType ? 2 : 2; // type at [2] or absent
+    return {
+        hasRowParent: false, hasNorm: false,
+        row: null, parent: null,
+        section: 0, subsection: 1,
+        type: hasType ? 2 : -1,
+        code: hasType ? 3 : 2,
+        name: hasType ? 4 : 3,
+        unit: hasType ? 5 : 4,
+        quantity: hasType ? 6 : 5,
+        norm: null,
+        unitPrice: hasType ? 7 : 6,
+        laborHours: hasType ? 8 : 7,
+    };
+}
+
 registerApiSession('estimate/import_csv', async (req, res, session) => {
     if (!req.file) throw new Error('No file uploaded');
 
@@ -49,11 +100,13 @@ registerApiSession('estimate/import_csv', async (req, res, session) => {
     verify(estimate, 'Estimate not found');
     verify(estimate!.accountId?.toString() === session.mongoAccountId?.toString(), 'Not authorized');
 
-    const csv = req.file.buffer.toString('utf-8').replace(/^﻿/, ''); // strip BOM
+    const csv = req.file.buffer.toString('utf-8').replace(/^﻿/, '');
     const rows = parseCsv(csv);
     if (rows.length < 2) throw new Error('CSV is empty or has only a header row');
 
-    // --- Delete all existing sections (cascades subsections + labor items) ---
+    const cols = detectCols(rows[0]);
+
+    // --- Delete all existing sections (cascades subsections + labor + material items) ---
     const sectionsCol = Db.getEstimateSectionsCollection();
     const subsectionsCol = Db.getEstimateSubsectionsCollection();
     const laborCol = Db.getEstimateLaborItemsCollection();
@@ -73,33 +126,77 @@ registerApiSession('estimate/import_csv', async (req, res, session) => {
     }
     await sectionsCol.deleteMany({ estimateId });
 
-    // --- Parse and import rows (skip header row 0) ---
-    // Header: Section, Subsection, Code, Name, Unit, Quantity, Unit Price, Labor Hours/Unit
-    const sectionMap = new Map<string, ObjectId>(); // sectionName → _id
-    const subsectionMap = new Map<string, ObjectId>(); // "sectionName|||subsectionName" → _id
+    // Maps for dedup
+    const sectionMap = new Map<string, ObjectId>();
+    const subsectionMap = new Map<string, ObjectId>();
+    // Map from CSV Row# (string) → inserted labor item _id and quantity (for material Norm calc)
+    const rowToLabor = new Map<string, { _id: ObjectId; quantity: number; subsectionId: ObjectId }>();
 
     let importedCount = 0;
     let skippedCount = 0;
 
-    // Support both old format (no Type column) and new format (Type column at index 2)
-    const hasTypeCol = rows[0]?.[2]?.trim().toLowerCase() === 'type';
-    const codeIdx = hasTypeCol ? 3 : 2;
-
     for (let ri = 1; ri < rows.length; ri++) {
         const row = rows[ri];
-        const sectionName = (row[0] ?? '').trim();
-        const subsectionName = (row[1] ?? '').trim();
-        const type = hasTypeCol ? (row[2] ?? 'labor').trim().toLowerCase() : 'labor';
-        const code = (row[codeIdx] ?? '').trim();
-        const name = (row[codeIdx + 1] ?? '').trim();
-        // unit symbol col: not used for lookup
-        const quantity = parseFloat(row[codeIdx + 3] ?? '') || 0;
-        const unitPrice = parseFloat(row[codeIdx + 4] ?? '') || 0;
-        const laborHours = parseFloat(row[codeIdx + 5] ?? '') || 0;
+        const get = (idx: number) => (idx >= 0 ? (row[idx] ?? '') : '').trim();
 
-        if (!sectionName && !code && !name) continue; // blank row
+        const sectionName = get(cols.section);
+        const subsectionName = get(cols.subsection);
+        const type = cols.type >= 0 ? get(cols.type).toLowerCase() : 'labor';
+        const code = get(cols.code);
+        const name = get(cols.name);
+        const quantity = parseFloat(get(cols.quantity)) || 0;
+        const norm = cols.norm != null ? parseFloat(get(cols.norm)) || 0 : 0;
+        const unitPrice = parseFloat(get(cols.unitPrice)) || 0;
+        const laborHours = parseFloat(get(cols.laborHours)) || 0;
+        const rowNumStr = cols.row != null ? get(cols.row) : '';
+        const parentStr = cols.parent != null ? get(cols.parent) : '';
 
-        // Ensure section exists
+        if (!sectionName && !code && !name) continue;
+
+        // --- Material rows ---
+        if (type === 'material') {
+            if (!parentStr) { skippedCount++; continue; }
+            const parentLabor = rowToLabor.get(parentStr);
+            if (!parentLabor) { skippedCount++; continue; }
+
+            let materialItemId: ObjectId | undefined;
+            let measurementUnitMongoId: ObjectId | undefined;
+            if (code) {
+                const catMat = await Db.getMaterialItemsCollection().findOne({ fullCode: code });
+                if (catMat) {
+                    materialItemId = catMat._id;
+                    measurementUnitMongoId = catMat.measurementUnitMongoId;
+                }
+            }
+            if (!materialItemId && !name) { skippedCount++; continue; }
+
+            const unitCell = get(cols.unit);
+            if (!measurementUnitMongoId && unitCell) {
+                const unit = await Db.getMeasurementUnitCollection().findOne({ representationSymbol: unitCell });
+                if (unit) measurementUnitMongoId = unit._id;
+            }
+            if (!measurementUnitMongoId) { skippedCount++; continue; }
+
+            const matNorm = norm || (parentLabor.quantity > 0 ? quantity / parentLabor.quantity : 0);
+            const matQty = matNorm > 0 ? matNorm * parentLabor.quantity : quantity;
+
+            await materialCol.insertOne({
+                estimateId,
+                estimateSubsectionId: parentLabor.subsectionId,
+                estimatedLaborId: parentLabor._id,
+                materialItemId: materialItemId!,
+                measurementUnitMongoId,
+                materialOfferItemName: name || (code ?? ''),
+                materialConsumptionNorm: matNorm,
+                quantity: matQty,
+                averagePrice: 0,
+                changableAveragePrice: 0,
+            } as any);
+            importedCount++;
+            continue;
+        }
+
+        // --- Labor rows ---
         if (sectionName && !sectionMap.has(sectionName)) {
             const ins = await sectionsCol.insertOne({ estimateId, name: sectionName } as any);
             sectionMap.set(sectionName, ins.insertedId);
@@ -107,7 +204,6 @@ registerApiSession('estimate/import_csv', async (req, res, session) => {
         const sectionId = sectionMap.get(sectionName);
         if (!sectionId) { skippedCount++; continue; }
 
-        // Ensure subsection exists
         const subKey = `${sectionName}|||${subsectionName}`;
         if (!subsectionMap.has(subKey)) {
             const ins = await subsectionsCol.insertOne({ estimateId, estimateSectionId: sectionId, name: subsectionName } as any);
@@ -115,12 +211,10 @@ registerApiSession('estimate/import_csv', async (req, res, session) => {
         }
         const subsectionId = subsectionMap.get(subKey)!;
 
-        // Look up catalog item by fullCode using the correct collection based on type
         let laborItemId: ObjectId | undefined;
         let measurementUnitMongoId: ObjectId | undefined;
         if (code) {
-            const col = type === 'material' ? Db.getMaterialItemsCollection() : Db.getLaborItemsCollection();
-            const catalogItem = await col.findOne({ fullCode: code });
+            const catalogItem = await Db.getLaborItemsCollection().findOne({ fullCode: code });
             if (catalogItem) {
                 laborItemId = catalogItem._id;
                 measurementUnitMongoId = catalogItem.measurementUnitMongoId;
@@ -128,15 +222,14 @@ registerApiSession('estimate/import_csv', async (req, res, session) => {
         }
         if (!laborItemId && !name) { skippedCount++; continue; }
 
-        // If no catalog match, fall back to measurement_unit by symbol or leave undefined
-        const unitSymbolCell = row[codeIdx + 2];
-        if (!measurementUnitMongoId && unitSymbolCell) {
-            const unit = await Db.getMeasurementUnitCollection().findOne({ representationSymbol: unitSymbolCell.trim() });
+        const unitCell = get(cols.unit);
+        if (!measurementUnitMongoId && unitCell) {
+            const unit = await Db.getMeasurementUnitCollection().findOne({ representationSymbol: unitCell });
             if (unit) measurementUnitMongoId = unit._id;
         }
         if (!measurementUnitMongoId) { skippedCount++; continue; }
 
-        await laborCol.insertOne({
+        const ins = await laborCol.insertOne({
             estimateId,
             estimateSubsectionId: subsectionId,
             laborItemId: laborItemId!,
@@ -148,6 +241,10 @@ registerApiSession('estimate/import_csv', async (req, res, session) => {
             laborHours,
         } as any);
         importedCount++;
+
+        if (rowNumStr) {
+            rowToLabor.set(rowNumStr, { _id: ins.insertedId, quantity, subsectionId });
+        }
     }
 
     await updateEstimateCostById(estimateId);
