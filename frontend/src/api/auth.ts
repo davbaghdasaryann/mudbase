@@ -12,10 +12,21 @@ export function usePermissions() {
 
     const permissionsSet = React.useMemo(() => {
         if (status !== 'authenticated' || !session?.user?.permissions) {
-            return new Set();
+            return new Set<string>();
         }
 
-        return new Set(session.user.permissions.split(',').map((p) => p.trim()));
+        const perms = new Set(session.user.permissions.split(',').map((p) => p.trim()));
+
+        if (perms.has('ALL')) {
+            return new Proxy(perms, {
+                get(target, prop, receiver) {
+                    if (prop === 'has') return () => true;
+                    return Reflect.get(target, prop, receiver);
+                },
+            }) as Set<string>;
+        }
+
+        return perms;
     }, [session?.user?.permissions, status]);
 
     return {session, status, permissionsSet};
