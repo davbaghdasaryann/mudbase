@@ -17,7 +17,7 @@ export function usePermissions() {
 
         const perms = new Set(session.user.permissions.split(',').map((p) => p.trim()));
 
-        if (perms.has('ALL')) {
+        if (perms.has('ALL') || perms.has('ACC_FCH')) {
             return new Proxy(perms, {
                 get(target, prop, receiver) {
                     if (prop === 'has') return () => true;
