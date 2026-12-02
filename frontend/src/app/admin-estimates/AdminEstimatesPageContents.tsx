@@ -257,7 +257,7 @@ export default function AdminEstimatesPageContents() {
                     estimateTitle={estimateTitle}
                     onClose={() => setEstimateId(null)}
                     onConfirm={() => setDataRequested(false)}
-                    isOnlyEstInfo={true}
+                    isOnlyEstInfo={false}
                     showBackButton={true}
                 />
             )}
