@@ -98,30 +98,33 @@ export default function EstimateMaterialsListDialog(props: EstimateMaterialsList
             const materialsMap = new Map<string, MaterialItem>();
 
             for (const item of allMaterialItems) {
-                const materialItemId = toIdString(item.materialItemId);
+                const materialItemIdStr = toIdString(item.materialItemId);
                 const materialData = item.estimateMaterialItemData?.[0];
-                if (!materialData || !materialItemId) continue;
+                const isCustomRow = !materialData || !materialItemIdStr || materialItemIdStr === '000000000000000000000000';
 
                 const estimatedMaterialIdStr = toIdString(item._id);
                 const estimatedLaborIdStr = toIdString(item.estimatedLaborId);
                 if (!estimatedMaterialIdStr || !estimatedLaborIdStr) continue;
 
-                if (materialsMap.has(materialItemId)) {
-                    const existing = materialsMap.get(materialItemId)!;
+                // Custom rows each get their own map entry; catalog rows are deduplicated by materialItemId
+                const mapKey = isCustomRow ? `custom_${estimatedMaterialIdStr}` : materialItemIdStr;
+
+                if (!isCustomRow && materialsMap.has(mapKey)) {
+                    const existing = materialsMap.get(mapKey)!;
                     existing.quantity += item.quantity ?? 0;
                     if (item.isFixed === true) existing.isFixed = true;
                     existing.instances.push({ estimatedMaterialId: estimatedMaterialIdStr, estimatedLaborId: estimatedLaborIdStr });
                 } else {
-                    materialsMap.set(materialItemId, {
-                        materialItemId,
-                        itemName: materialData.name || '',
-                        itemFullCode: materialData.fullCode || '',
+                    materialsMap.set(mapKey, {
+                        materialItemId: mapKey,
+                        itemName: materialData?.name || item.materialOfferItemName || '',
+                        itemFullCode: materialData?.fullCode || '',
                         itemMeasurementUnit: item.estimateMeasurementUnitData?.[0]?.representationSymbol || '',
-                        categoryName: materialData.categoryName || '',
-                        subcategoryName: materialData.subcategoryName || '',
+                        categoryName: materialData?.categoryName || '',
+                        subcategoryName: materialData?.subcategoryName || '',
                         quantity: item.quantity ?? 0,
                         itemChangableAveragePrice: item.changableAveragePrice ?? 0,
-                        itemMarketPrice: materialData.averagePrice != null ? Number(materialData.averagePrice) : null,
+                        itemMarketPrice: materialData?.averagePrice != null ? Number(materialData.averagePrice) : null,
                         isFixed: item.isFixed === true,
                         instances: [{ estimatedMaterialId: estimatedMaterialIdStr, estimatedLaborId: estimatedLaborIdStr }],
                     });
