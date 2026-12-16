@@ -108,7 +108,7 @@ export default function Providers({children, session}: {children: React.ReactNod
         <NextAppProvider theme={theme}>
             <CssBaseline />
             <SessionProvider session={session}>
-                <EmotionCacheProvider>{mounted ? <I18nProvider>{children}</I18nProvider> : <LinearProgress />}</EmotionCacheProvider>
+                <EmotionCacheProvider>{mounted ? <I18nProvider><TrialGuard>{children}</TrialGuard></I18nProvider> : <LinearProgress />}</EmotionCacheProvider>
             </SessionProvider>
         </NextAppProvider>
     );
@@ -119,7 +119,7 @@ const I18nProvider = ({children}: {children: React.ReactNode}) => {
 
     if (!ready) return <LinearProgress />;
 
-    return <I18nextProvider i18n={i18n}><TrialGuard>{children}</TrialGuard></I18nextProvider>;
+    return <I18nextProvider i18n={i18n}>{children}</I18nextProvider>;
 };
 
 function TrialGuard({children}: {children: React.ReactNode}) {
