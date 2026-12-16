@@ -31,6 +31,7 @@ import Env from '../../env';
 import { usePermissions } from '../../api/auth';
 import { isPathnameEqual } from '../../lib/urllib';
 import { mainNavigationDrawerWidth } from '@/theme';
+import { useTrialExpired } from '@/hooks/useTrialExpired';
 
 const listItemIconSize = 34;
 
@@ -40,6 +41,7 @@ export default function MainNavigation(props: PageContentsProps) {
     const [openItems, setOpenItems] = React.useState({});
 
     const { nav } = useMainNavigation();
+    const trialExpired = useTrialExpired();
 
     const handleToggle = React.useCallback((text) => {
         setOpenItems((prev) => ({ ...prev, [text]: !prev[text] }));
@@ -49,6 +51,8 @@ export default function MainNavigation(props: PageContentsProps) {
 
         const renderPageItem = (item: NavigationPageItem, path: string, depth: number) => {
             let href = `${path}/${item.segment}`;
+            const isEstimates = item.segment === 'estimates';
+            const lockedByTrial = trialExpired && !isEstimates;
 
             return (
                 <ListItem
@@ -61,14 +65,13 @@ export default function MainNavigation(props: PageContentsProps) {
                     {/* <Link key={href} href={href} passHref> */}
                     <ListItemButton
                         selected={isPathnameEqual(pathname, href)}
-                        component={Link}
-                        href={href}
+                        component={lockedByTrial ? 'div' : Link}
+                        {...(!lockedByTrial && { href })}
+                        disabled={lockedByTrial}
                         sx={{
                             textDecoration: 'none',
                             color: 'inherit',
-                            // '&:hover': {
-                            //     backgroundColor: 'rgba(112, 83, 83, 0.08)', // optional hover effect
-                            // },
+                            ...(lockedByTrial && { opacity: 0.35, pointerEvents: 'none', cursor: 'default' }),
                         }}
                     >
                         {item.icon && (

@@ -3,7 +3,7 @@
 import React from 'react';
 
 import {SessionProvider} from 'next-auth/react';
-import {usePathname} from 'next/navigation';
+import {usePathname, useRouter} from 'next/navigation';
 
 import {I18nextProvider, useTranslation} from 'react-i18next';
 import i18n from '../i18n';
@@ -18,6 +18,7 @@ import {CssBaseline, LinearProgress} from '@mui/material';
 import '@/theme';
 import {NextAppProvider} from '@toolpad/core/nextjs';
 import Env from '@/env';
+import { useTrialExpired } from '@/hooks/useTrialExpired';
 import createCache from '@emotion/cache';
 import {CacheProvider} from '@emotion/react';
 
@@ -118,8 +119,25 @@ const I18nProvider = ({children}: {children: React.ReactNode}) => {
 
     if (!ready) return <LinearProgress />;
 
-    return <I18nextProvider i18n={i18n}>{children}</I18nextProvider>;
+    return <I18nextProvider i18n={i18n}><TrialGuard>{children}</TrialGuard></I18nextProvider>;
 };
+
+function TrialGuard({children}: {children: React.ReactNode}) {
+    const pathname = usePathname();
+    const router = useRouter();
+    const trialExpired = useTrialExpired();
+
+    const normalizedPath = pathname?.replace(/\/+$/, '') || '/';
+    const allowedWhenExpired = normalizedPath === '/estimates' || normalizedPath.startsWith('/estimates/') || normalizedPath === '/settings/packages' || normalizedPath.startsWith('/settings/packages');
+
+    React.useEffect(() => {
+        if (trialExpired && !allowedWhenExpired) {
+            router.replace('/settings/packages');
+        }
+    }, [trialExpired, allowedWhenExpired]);
+
+    return <>{children}</>;
+}
 
 
 const muiCache = createCache({

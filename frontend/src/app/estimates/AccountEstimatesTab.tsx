@@ -28,6 +28,7 @@ import ImgElement from '@/tsui/DomElements/ImgElement';
 import {PageButton} from '../../tsui/Buttons/PageButton';
 import {usePermissions} from '@/api/auth';
 import {useMyPackage} from '@/hooks/useMyPackage';
+import {useTrialExpired} from '@/hooks/useTrialExpired';
 
 import EstimateOnlyForViewDialog from './EstimateOnlyForViewDialog';
 import {confirmDialog} from '../../components/ConfirmationDialog';
@@ -38,6 +39,7 @@ import ProgressIndicator from '@/tsui/ProgressIndicator';
 export default function AccountEstimatesTab() {
     const {session, permissionsSet} = usePermissions();
     const myPkg = useMyPackage();
+    const trialExpired = useTrialExpired();
 
     const permCreate = permissionsSet?.has?.('EST_CRT');
     const permEdit = permissionsSet?.has?.('EST_EDT');
@@ -187,7 +189,7 @@ export default function AccountEstimatesTab() {
                 <SearchComponent onSearch={onSearch} />
                 <SpacerComponent />
 
-                {permCreate && <PageButton variant='outlined' label='Create Estimate' size='large' onClick={async () => {
+                {permCreate && <PageButton variant='outlined' label='Create Estimate' size='large' disabled={trialExpired} onClick={async () => {
                     try {
                         const result = await Api.requestSession<{limited: boolean}>({ command: 'estimates/check_limit' });
                         if (result.limited) {
@@ -196,7 +198,7 @@ export default function AccountEstimatesTab() {
                         }
                     } catch {}
                     setOpenCreateEstimateDialog(true);
-                }} sx={{ borderRadius: '25px', height: '40px', borderColor: mainPrimaryColor, color: mainPrimaryColor, '&:hover': { backgroundColor: mainPrimaryColor, color: '#fff', borderColor: mainPrimaryColor } }} />}
+                }} sx={{ borderRadius: '25px', height: '40px', borderColor: mainPrimaryColor, color: mainPrimaryColor, opacity: trialExpired ? 0.4 : 1, '&:hover': { backgroundColor: trialExpired ? 'transparent' : mainPrimaryColor, color: trialExpired ? mainPrimaryColor : '#fff', borderColor: mainPrimaryColor } }} />}
             </Toolbar>
 
             <Box sx={{ flex: 1, overflow: 'auto' }}>
