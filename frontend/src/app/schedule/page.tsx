@@ -910,6 +910,12 @@ export default function SchedulePage() {
                 const dEnd = Math.abs(candidateFrac + myDur - sibFrac);
                 if (dEnd < bestDist) { bestDist = dEnd; bestSnapFrac = sibFrac - myDur; }
             }
+            if (parentContainerItem) {
+                const parentFrac = ((parentContainerItem.startDay ?? 1) - 1) + ((parentContainerItem.startHour ?? 0) / 24);
+                const parentEndFrac = parentFrac + itemDuration(parentContainerItem);
+                const dStart = Math.abs(candidateFrac - parentEndFrac);
+                if (dStart < bestDist) { bestDist = dStart; bestSnapFrac = parentEndFrac; }
+            }
             let newStartDay: number;
             let newStartHour: number | undefined;
             if (bestSnapFrac !== null) {
@@ -1728,12 +1734,7 @@ export default function SchedulePage() {
                                     ? Math.max(0, firstChildBaseOff - baseBarWidth)
                                     : baseOffset;
                                 // Prevent ghost: clamp bar width so it never extends past the first child.
-                                // Only activate when the first child is more than 1 full day inside the
-                                // parent's natural extent — avoids a flicker caused by integer-rounded
-                                // child startDay values creating a tiny (< 1 day) discrepancy vs the
-                                // parent's fractional duration.
                                 const correctedBarWidth = hasSegs && firstChildBaseOff !== null
-                                    && firstChildBaseOff < correctedBaseOffset + baseBarWidth - DAY_W
                                     ? Math.max(Math.min(baseBarWidth, firstChildBaseOff - correctedBaseOffset - 1), 12)
                                     : baseBarWidth;
                                 const startOffset = isDraggingThis ? Math.max(0, correctedBaseOffset + dragging!.deltaX) : correctedBaseOffset;
