@@ -138,6 +138,12 @@ function toDateInputValue(date: Date): string {
     return date.toISOString().slice(0, 10);
 }
 
+function fmtDate(date: Date): string {
+    const dd = String(date.getDate()).padStart(2, '0');
+    const mm = String(date.getMonth() + 1).padStart(2, '0');
+    return `${dd}.${mm}.${date.getFullYear()}`;
+}
+
 interface MonthGroup {
     label: string;
     dayCount: number;
@@ -1400,7 +1406,7 @@ export default function SchedulePage() {
                                     <Box>
                                         <Typography sx={{ fontWeight: 600, fontSize: '0.95rem', color: '#222' }}>{rec.estimateName}</Typography>
                                         <Typography variant='caption' color='text.secondary'>
-                                            {rec.createdAt ? new Date(rec.createdAt).toLocaleDateString() : '—'}
+                                            {rec.createdAt ? fmtDate(new Date(rec.createdAt)) : '—'}
                                         </Typography>
                                     </Box>
                                 </Box>
@@ -1455,7 +1461,7 @@ export default function SchedulePage() {
                             sx={{ display: 'flex', alignItems: 'center', gap: 0.5, cursor: 'pointer', '&:hover': { '& .edit-icon': { opacity: 1 } } }}
                         >
                             <Typography sx={{ fontSize: '0.72rem', color: mainPrimaryColor, fontWeight: 600 }}>
-                                {projectStartDate.toLocaleDateString()}
+                                {fmtDate(projectStartDate)}
                             </Typography>
                             <EditCalendarIcon className='edit-icon' sx={{ fontSize: 13, color: mainPrimaryColor, opacity: 0.4, transition: 'opacity 0.15s' }} />
                         </Box>
@@ -1745,7 +1751,7 @@ export default function SchedulePage() {
                                 const endHourForTip = Math.round((endFracForTip % 1) * 24) % 24;
                                 const timeLabel = startHour > 0 ? ` ${String(startHour).padStart(2, '0')}:00` : '';
                                 const endTimeLabel = endHourForTip > 0 ? ` ${String(endHourForTip).padStart(2, '0')}:00` : '';
-                                const tooltipLabel = `${startDate.toLocaleDateString()}${timeLabel} → ${endDate.toLocaleDateString()}${endTimeLabel}`;
+                                const tooltipLabel = `${fmtDate(startDate)}${timeLabel} → ${fmtDate(endDate)}${endTimeLabel}`;
 
                                 return (
                                     <Box
@@ -1975,7 +1981,7 @@ export default function SchedulePage() {
                                                     const pauseEnd = addDays(projectStartDate, Math.ceil((seg.startDay ?? 1) + segDur - 2));
                                                     const pauseTooltip = (
                                                         <Box>
-                                                            <Box>{pauseStart.toLocaleDateString()} → {pauseEnd.toLocaleDateString()}</Box>
+                                                            <Box>{fmtDate(pauseStart)} → {fmtDate(pauseEnd)}</Box>
                                                             <Box sx={{ opacity: 0.85, fontSize: '0.75rem' }}>Տեխնոլոգիական դադար</Box>
                                                         </Box>
                                                     );
@@ -2034,7 +2040,7 @@ export default function SchedulePage() {
                                                 const segWU = isResizingThisSegU ? Math.max(12, Math.min(segMaxW, resizing!.origBarWidth + resizing!.deltaX)) : segBaseW;
                                                 const segStartDate = addDays(projectStartDate, Math.floor((seg.startDay ?? 1) - 1));
                                                 const segEndDate = addDays(projectStartDate, Math.ceil((seg.startDay ?? 1) + segDur - 2));
-                                                const segTooltipLabel = `${segStartDate.toLocaleDateString()} → ${segEndDate.toLocaleDateString()}`;
+                                                const segTooltipLabel = `${fmtDate(segStartDate)} → ${fmtDate(segEndDate)}`;
                                                 return (
                                                     <Tooltip key={seg._id} title={segTooltipLabel} arrow>
                                                     <Box
