@@ -1553,7 +1553,7 @@ export default function SchedulePage() {
                     overflow: 'hidden',
                     userSelect: 'none',
                 }}>
-                    <Box ref={ganttScrollRef} onMouseDown={handleGanttScrollMouseDown} sx={{ overflowX: 'auto', overflowY: 'auto', height: 'calc(100vh - 155px)', cursor: 'grab' }}>
+                    <Box ref={ganttScrollRef} onMouseDown={handleGanttScrollMouseDown} sx={{ overflowX: 'auto', overflowY: 'auto', height: 'calc(100vh - 240px)', cursor: 'grab' }}>
                         <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: nameColW + totalDays * DAY_W }}>
 
                             {/* Month header row */}
