@@ -233,6 +233,8 @@ export default function SchedulePage() {
     const prevMouseXRef = useRef(0);
     const dragDeltaRef = useRef(0); // mutable, always in sync — avoids render-lag in onUp
     const autoScrollRafRef = useRef<number | null>(null);
+    const panBlockedRef = useRef(false);
+    const ganttPanRef = useRef<{ startX: number; startScrollLeft: number } | null>(null);
 
     // Bar resize state
     const [resizing, setResizing] = useState<{ id: string; origBarWidth: number; deltaX: number } | null>(null);
@@ -785,6 +787,7 @@ export default function SchedulePage() {
     }, [syncToBackend]);
 
     const handleBarMouseDown = (e: React.MouseEvent, item: ScheduleItem) => {
+        panBlockedRef.current = true;
         if (rowDragging) return;
         // Parent container bar must not be dragged independently — its segments cover it and
         // moving it alone creates a ghost duplicate. Segments are dragged directly instead.
@@ -932,6 +935,28 @@ export default function SchedulePage() {
             Api.requestSession({ command: 'schedule/item_update', args: { id: itemId, startDay: newStartDay, ...(newStartHour !== undefined ? { startHour: newStartHour } : {}) } });
         };
 
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onUp);
+    };
+
+    const handleGanttScrollMouseDown = (e: React.MouseEvent) => {
+        if (panBlockedRef.current) { panBlockedRef.current = false; return; }
+        if (e.button !== 0) return;
+        const el = ganttScrollRef.current;
+        if (!el) return;
+        e.preventDefault();
+        ganttPanRef.current = { startX: e.clientX, startScrollLeft: el.scrollLeft };
+        el.style.cursor = 'grabbing';
+        const onMove = (ev: MouseEvent) => {
+            if (!ganttPanRef.current || !el) return;
+            el.scrollLeft = ganttPanRef.current.startScrollLeft - (ev.clientX - ganttPanRef.current.startX);
+        };
+        const onUp = () => {
+            ganttPanRef.current = null;
+            if (el) el.style.cursor = '';
+            window.removeEventListener('mousemove', onMove);
+            window.removeEventListener('mouseup', onUp);
+        };
         window.addEventListener('mousemove', onMove);
         window.addEventListener('mouseup', onUp);
     };
@@ -1277,6 +1302,7 @@ export default function SchedulePage() {
     };
 
     const handleRowDragStart = (e: React.MouseEvent, item: ScheduleItem, flatIndex: number) => {
+        panBlockedRef.current = true;
         if (dragging) return;
         e.preventDefault();
         setRowDragging({
@@ -1527,7 +1553,7 @@ export default function SchedulePage() {
                     overflow: 'hidden',
                     userSelect: 'none',
                 }}>
-                    <Box ref={ganttScrollRef} sx={{ overflowX: 'auto', overflowY: 'auto', height: 'calc(100vh - 155px)' }}>
+                    <Box ref={ganttScrollRef} onMouseDown={handleGanttScrollMouseDown} sx={{ overflowX: 'auto', overflowY: 'auto', height: 'calc(100vh - 155px)', cursor: 'grab' }}>
                         <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: nameColW + totalDays * DAY_W }}>
 
                             {/* Month header row */}
