@@ -6,6 +6,7 @@ import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMyPackage } from '@/hooks/useMyPackage';
+import { useTrialExpired } from '@/hooks/useTrialExpired';
 import * as Api from 'api';
 
 interface TrialStatus {
@@ -46,6 +47,7 @@ export default function TrialBanner() {
         : { d: 'd', h: 'h', m: 'm', s: 's' };
 
     const myPkg = useMyPackage();
+    const trialExpired = useTrialExpired();
     const [trial, setTrial] = useState<TrialStatus | null>(null);
     const [hovered, setHovered] = useState(false);
 
@@ -60,8 +62,9 @@ export default function TrialBanner() {
 
     const { d, h, m, s } = useCountdown(trial?.trialEndDate);
 
-    // No package at all — show nothing
+    // No package at all, or expired — show nothing
     if (myPkg === undefined || myPkg === null) return null;
+    if (trialExpired === true) return null;
 
     // Paid package — show name with sparkle icon, no box
     if (!isTrial) {
