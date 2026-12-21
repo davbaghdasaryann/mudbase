@@ -49,6 +49,7 @@ import ImgElement from '../../tsui/DomElements/ImgElement';
 import {facebookUrl, instagramUrl, telegramUrl, youtubeChannelUrl} from '@/theme';
 import {useMobileDrawer} from './MobileDrawerContext';
 import {useMyPackage} from '@/hooks/useMyPackage';
+import {useTrialExpired} from '@/hooks/useTrialExpired';
 
 export const drawerWidth = 300;
 const listItemIconSize = 34;
@@ -81,8 +82,12 @@ export default function MainNavigationNoAppBar(props: PageContentsProps) {
     const { permissionsSet } = usePermissions();
     const isSuperAdmin = permissionsSet?.has('ALL') || permissionsSet?.has('USR_FCH_ALL') || permissionsSet?.has('ACC_FCH');
     const myPkg = useMyPackage();
+    const trialExpired = useTrialExpired();
 
     const isNavLocked = React.useCallback((href: string): boolean => {
+        const isAllowedWhenExpired = href.startsWith('/estimates') || href.startsWith('/settings/packages');
+        if (trialExpired && !isAllowedWhenExpired) return true;
+
         const isRestrictable = href.startsWith('/costing') || href.startsWith('/performance') || href.startsWith('/analysis');
         if (!isRestrictable) return false;
         if (myPkg === undefined) return false; // still loading — default to unlocked
@@ -91,7 +96,7 @@ export default function MainNavigationNoAppBar(props: PageContentsProps) {
         if (href.startsWith('/performance')) return !myPkg.performance;
         if (href.startsWith('/analysis')) return !myPkg.analysis;
         return false;
-    }, [myPkg]);
+    }, [myPkg, trialExpired]);
 
     const [iconColor, setIconColor] = React.useState(theme.palette.mode === 'dark' ? 'white' : '#006EA0');
 

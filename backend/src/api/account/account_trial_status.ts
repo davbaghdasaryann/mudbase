@@ -1,6 +1,9 @@
 import { registerApiSession } from '@src/server/register';
 import * as Db from '@/db';
 import { respondJsonData } from '@tsback/req/req_response';
+import { ObjectId } from 'mongodb';
+
+const TRIAL_PACKAGE_ID = new ObjectId('6abcfb2bb80ec73a5ec59f35');
 
 registerApiSession('account/trial_status', async (req, res, session) => {
     const accounts = Db.getAccountsCollection();
@@ -15,6 +18,11 @@ registerApiSession('account/trial_status', async (req, res, session) => {
     const isTrialActive = trialEndDate > now;
     const msLeft = trialEndDate.getTime() - now.getTime();
     const daysLeft = Math.ceil(msLeft / (1000 * 60 * 60 * 24));
+
+    // If trial expired but account was upgraded to a paid package, don't block.
+    if (!isTrialActive && account.packageId?.toString() !== TRIAL_PACKAGE_ID.toString()) {
+        return respondJsonData(res, { isTrial: false });
+    }
 
     return respondJsonData(res, {
         isTrial: true,
