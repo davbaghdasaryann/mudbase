@@ -59,6 +59,7 @@ interface EstimatePageDialogProps {
     isOnlyEstInfo?: boolean;
     showBackButton?: boolean;
     disableUpdateData?: boolean;
+    readOnly?: boolean;
 }
 
 export default function EstimatePageDialog(props: EstimatePageDialogProps) {
@@ -196,7 +197,7 @@ export default function EstimatePageDialog(props: EstimatePageDialogProps) {
         accordionRef.current?.importMyPrices();
     };
 
-    const lastThreeDisabled = selectedLaborIds.length === 0;
+    const lastThreeDisabled = selectedLaborIds.length === 0 || !!props.readOnly;
 
     const handleFavoritesClick = () => {
         if (selectedLaborIds.length > 0) {
@@ -541,19 +542,20 @@ export default function EstimatePageDialog(props: EstimatePageDialogProps) {
                         }}>
                             {/* Tool buttons */}
                             {[
-                                { labelKey: 'Create Section', icon: `${TOOLBAR_ICON}/add.svg`, onClick: handleCreateSection, disabled: false },
+                                { labelKey: 'Create Section', icon: `${TOOLBAR_ICON}/add.svg`, onClick: handleCreateSection, disabled: !!props.readOnly },
                                 {
                                     labelKey: selectedLaborIds.length > 0 ? 'Add to Favorites' : 'Favorites',
                                     icon: `${TOOLBAR_ICON}/favourites.svg`,
-                                    onClick: handleFavoritesClick
+                                    onClick: handleFavoritesClick,
+                                    disabled: !!props.readOnly,
                                 },
-                                { labelKey: 'Works List', icon: `${TOOLBAR_ICON}/works.svg`, onClick: handleWorksListClick },
-                                { labelKey: 'Materials List', icon: `${TOOLBAR_ICON}/materials.svg`, onClick: handleMaterialsListClick },
-                                { labelKey: 'Update Data', icon: `${TOOLBAR_ICON}/refresh.svg`, onClick: () => setUpdateDataModalOpen(true), disabled: props.disableUpdateData },
-                                { labelKey: 'Adjust Prices', iconNode: <PercentIcon sx={{ fontSize: 22 }} />, onClick: () => setAdjustOpen(true) },
-                                { labelKey: 'Select', icon: `${TOOLBAR_ICON}/select.svg`, onClick: handleSelectClick },
-                                { labelKey: 'Undo', iconNode: <UndoIcon sx={{ fontSize: 22 }} />, onClick: handleUndo },
-                                { labelKey: 'Redo', iconNode: <RedoIcon sx={{ fontSize: 22 }} />, onClick: handleRedo },
+                                { labelKey: 'Works List', icon: `${TOOLBAR_ICON}/works.svg`, onClick: handleWorksListClick, disabled: !!props.readOnly },
+                                { labelKey: 'Materials List', icon: `${TOOLBAR_ICON}/materials.svg`, onClick: handleMaterialsListClick, disabled: !!props.readOnly },
+                                { labelKey: 'Update Data', icon: `${TOOLBAR_ICON}/refresh.svg`, onClick: () => setUpdateDataModalOpen(true), disabled: props.disableUpdateData || !!props.readOnly },
+                                { labelKey: 'Adjust Prices', iconNode: <PercentIcon sx={{ fontSize: 22 }} />, onClick: () => setAdjustOpen(true), disabled: !!props.readOnly },
+                                { labelKey: 'Select', icon: `${TOOLBAR_ICON}/select.svg`, onClick: handleSelectClick, disabled: !!props.readOnly },
+                                { labelKey: 'Undo', iconNode: <UndoIcon sx={{ fontSize: 22 }} />, onClick: handleUndo, disabled: !!props.readOnly },
+                                { labelKey: 'Redo', iconNode: <RedoIcon sx={{ fontSize: 22 }} />, onClick: handleRedo, disabled: !!props.readOnly },
                             ].map((tool, index) => {
                                 const isSelectActive = tool.labelKey === 'Select' && isSelectMode;
                                 return (
@@ -860,7 +862,7 @@ export default function EstimatePageDialog(props: EstimatePageDialogProps) {
                 </Collapse>
 
                 {/* Tables and accordions - Always visible regardless of active tab */}
-                <EstimateThreeLevelNestedAccordion ref={accordionRef} isOnlyEstInfo={props.isOnlyEstInfo} estimateId={props.estimateId} onDataUpdated={handleDataUpdated} selectMode={isSelectMode} onSelectionChange={setSelectedLaborIds} />
+                <EstimateThreeLevelNestedAccordion ref={accordionRef} isOnlyEstInfo={props.isOnlyEstInfo || props.readOnly} estimateId={props.estimateId} onDataUpdated={handleDataUpdated} selectMode={isSelectMode} onSelectionChange={setSelectedLaborIds} />
 
                 {session?.user && !permissionsSet?.has?.('EST_CRT_BY_BNK') && <EstimateOtherExpensesAccordion estimateId={props.estimateId} />}
             </DialogContent>

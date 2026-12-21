@@ -299,12 +299,13 @@ export default function AccountEstimatesTab() {
 
             {estimateId &&
                 estimateTitle &&
-                (permEdit && !trialExpired ? (
+                (permEdit ? (
                     <EstimatePageDialog
                         estimateId={estimateId}
                         estimateTitle={estimateTitle}
                         onClose={() => setEstimateId(null)}
                         onConfirm={() => setDataRequested(false)}
+                        readOnly={trialExpired === true}
                         // isOnlyEstInfo={session?.user && permissionsSet?.has?.('EST_CRT_BY_BNK') ? true : false}
                     />
                 ) : (
