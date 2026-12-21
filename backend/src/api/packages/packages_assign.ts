@@ -12,10 +12,16 @@ registerApiSession('packages/assign', async (req, res, session) => {
     const accounts = Db.getAccountsCollection();
     let result;
     if (packageId) {
-        const $set: any = { packageId: new ObjectId(packageId) };
+        const newPackageId = new ObjectId(packageId);
+        const $set: any = { packageId: newPackageId };
         if (packageStartDate) $set.packageStartDate = new Date(packageStartDate);
         if (packageEndDate) $set.packageEndDate = new Date(packageEndDate);
-        result = await accounts.updateOne({ _id: accountId }, { $set });
+        const update: any = { $set };
+        // Assigning a non-trial package clears the trial date so the account isn't blocked.
+        if (newPackageId.toString() !== '6abcfb2bb80ec73a5ec59f35') {
+            update.$unset = { trialEndDate: '' };
+        }
+        result = await accounts.updateOne({ _id: accountId }, update);
     } else {
         result = await accounts.updateOne({ _id: accountId }, { $unset: { packageId: '', packageStartDate: '', packageEndDate: '' } } as any);
     }

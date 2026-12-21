@@ -31,11 +31,6 @@ registerApiSession('account/trial_status', async (req, res, session) => {
     const msLeft = trialEndDate.getTime() - now.getTime();
     const daysLeft = Math.ceil(msLeft / (1000 * 60 * 60 * 24));
 
-    // Trial expired but already on a paid package (no packageEndDate means indefinite access).
-    if (!isTrialActive && account.packageId?.toString() !== TRIAL_PACKAGE_ID.toString()) {
-        return respondJsonData(res, { isTrial: false });
-    }
-
     return respondJsonData(res, {
         isTrial: true,
         isTrialActive,
