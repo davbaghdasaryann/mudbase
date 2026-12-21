@@ -299,7 +299,7 @@ export default function MainNavigationNoAppBar(props: PageContentsProps) {
                 return <React.Fragment key={`${depth}-${index}`} />;
             });
         },
-        [iconColor, pathname, openItems, handleToggle, isMobile, closeDrawer]
+        [iconColor, pathname, openItems, handleToggle, isMobile, closeDrawer, isNavLocked]
     );
 
     const drawerContent = (

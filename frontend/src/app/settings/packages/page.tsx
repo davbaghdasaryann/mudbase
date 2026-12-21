@@ -31,6 +31,7 @@ import { useTranslation } from 'react-i18next';
 import { mainPrimaryColor } from '@/theme';
 import * as Api from 'api';
 import { usePermissions } from '@/api/auth';
+import { useTrialExpired } from '@/hooks/useTrialExpired';
 
 const BRAND = '#00abbe';
 const ANNUAL_DISCOUNT = 0.10;
@@ -143,6 +144,7 @@ export default function PackagesPage() {
     const [myPackage, setMyPackage] = useState<Package | null>(null);
     const [billingPeriod, setBillingPeriod] = useState<'annual' | 'monthly'>('annual');
     const [showAll, setShowAll] = useState(false);
+    const isExpired = useTrialExpired();
     const [saving, setSaving] = useState(false);
     const [open, setOpen] = useState(false);
     const [editingId, setEditingId] = useState<string | null>(null);
@@ -350,11 +352,11 @@ export default function PackagesPage() {
                                     }}>
                                         {active && (
                                             <Chip
-                                                label={t('Active')}
+                                                label={isExpired ? t('Expired') : t('Active')}
                                                 size='small'
                                                 sx={{
                                                     position: 'absolute', top: 12, right: 12,
-                                                    bgcolor: BRAND, color: '#fff',
+                                                    bgcolor: isExpired ? '#ef4444' : BRAND, color: '#fff',
                                                     fontWeight: 700, fontSize: '0.7rem',
                                                     height: 22, borderRadius: '6px',
                                                 }}
