@@ -423,7 +423,7 @@ export default function PackagesPage() {
                                                 <Button
                                                     variant='contained'
                                                     fullWidth
-                                                    disabled={active}
+                                                    disabled={active && !isExpired}
                                                     sx={{
                                                         bgcolor: BRAND,
                                                         color: '#fff',
