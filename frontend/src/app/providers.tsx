@@ -136,6 +136,9 @@ function TrialGuard({children}: {children: React.ReactNode}) {
         }
     }, [trialExpired, allowedWhenExpired]);
 
+    // Synchronously block render so page content never flashes before redirect.
+    if (trialExpired && !allowedWhenExpired) return null;
+
     return <>{children}</>;
 }
 

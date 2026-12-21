@@ -235,13 +235,17 @@ export default function MainNavigationNoAppBar(props: PageContentsProps) {
             const renderPageItemChildren = (item: NavigationPageItem, path: string, depth: number) => {
                 const segment = item.segment!;
                 const href = `${path}/${segment}`;
+                const locked = isNavLocked(href);
                 return (
                     <>
                         <ListItem sx={{px: 1, py: 0, overflowX: 'hidden'}}>
                             <ListItemButton
-                                onClick={() => handleToggle(segment)}
-                                selected={isPathnameEqual(pathname, href)}
+                                onClick={locked ? undefined : () => handleToggle(segment)}
+                                selected={!locked && isPathnameEqual(pathname, href)}
                                 sx={{
+                                    opacity: locked ? 0.4 : 1,
+                                    pointerEvents: locked ? 'none' : undefined,
+                                    cursor: locked ? 'default' : undefined,
                                     '& .MuiListItemIcon-root': { color: iconColor },
                                     '& .MuiSvgIcon-root': { color: iconColor },
                                     '&.Mui-selected': { backgroundColor: 'transparent', color: '#00abbe' },
