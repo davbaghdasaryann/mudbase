@@ -488,6 +488,7 @@ function useMainNavigation() {
                     {segment: 'comparative', title: t('Comparative'), icon: <CompareArrowsIcon />},
                     {segment: 'chronological', title: t('Chronological'), icon: <TimelineIcon />},
                     {segment: 'rentayin', title: t('Rentayin'), icon: <ReceiptLongOutlinedIcon />},
+                    {segment: 'kutakayin', title: t('Kutakayin'), icon: <StackedLineChartIcon />},
                 ],
             });
             navigation.push({segment: 'performance', title: t('Performance'), icon: <SpeedIcon />});
