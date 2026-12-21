@@ -189,7 +189,7 @@ export default function AccountEstimatesTab() {
                 <SearchComponent onSearch={onSearch} />
                 <SpacerComponent />
 
-                {permCreate && <PageButton variant='outlined' label='Create Estimate' size='large' disabled={trialExpired} onClick={async () => {
+                {permCreate && <PageButton variant='outlined' label='Create Estimate' size='large' disabled={trialExpired === true} onClick={async () => {
                     try {
                         const result = await Api.requestSession<{limited: boolean}>({ command: 'estimates/check_limit' });
                         if (result.limited) {
@@ -198,7 +198,7 @@ export default function AccountEstimatesTab() {
                         }
                     } catch {}
                     setOpenCreateEstimateDialog(true);
-                }} sx={{ borderRadius: '25px', height: '40px', borderColor: mainPrimaryColor, color: mainPrimaryColor, opacity: trialExpired ? 0.4 : 1, '&:hover': { backgroundColor: trialExpired ? 'transparent' : mainPrimaryColor, color: trialExpired ? mainPrimaryColor : '#fff', borderColor: mainPrimaryColor } }} />}
+                }} sx={{ borderRadius: '25px', height: '40px', borderColor: mainPrimaryColor, color: mainPrimaryColor, opacity: trialExpired === true ? 0.4 : 1, '&:hover': { backgroundColor: trialExpired === true ? 'transparent' : mainPrimaryColor, color: trialExpired === true ? mainPrimaryColor : '#fff', borderColor: mainPrimaryColor } }} />}
             </Toolbar>
 
             <Box sx={{ flex: 1, overflow: 'auto' }}>
@@ -252,7 +252,7 @@ export default function AccountEstimatesTab() {
                                     {permEdit && (
                                         <Tooltip title={myPkg && !myPkg.duplicateEstimation ? 'Ապաակտիվ' : ''} placement='top'>
                                             <span>
-                                                <IconButton size='small' disabled={!!(myPkg && !myPkg.duplicateEstimation)} onClick={() => onDuplicate(est._id)} sx={{ '& img': { filter: 'grayscale(1) opacity(0.4)', transition: 'filter 0.15s' }, '&:hover img': { filter: myPkg && !myPkg.duplicateEstimation ? 'grayscale(1) opacity(0.4)' : 'none' } }}>
+                                                <IconButton size='small' disabled={!!(myPkg && !myPkg.duplicateEstimation) || trialExpired === true} onClick={() => onDuplicate(est._id)} sx={{ '& img': { filter: 'grayscale(1) opacity(0.4)', transition: 'filter 0.15s' }, '&:hover img': { filter: myPkg && !myPkg.duplicateEstimation ? 'grayscale(1) opacity(0.4)' : 'none' } }}>
                                                     <ImgElement src='/images/icons/toolbar/duplicate.svg' sx={{ height: 20 }} />
                                                 </IconButton>
                                             </span>
@@ -261,14 +261,14 @@ export default function AccountEstimatesTab() {
                                     {permissionsSet?.has('EST_SHR') && (
                                         <Tooltip title={myPkg && !myPkg.shareEstimations ? 'Ապաակտիվ' : ''} placement='top'>
                                             <span>
-                                                <IconButton size='small' disabled={!!(myPkg && !myPkg.shareEstimations)} onClick={() => { setEstimateTitle(est.name); setEstimateIdForShare(est._id); setEstimateTotalCost(est.totalCost); }} sx={{ '& img': { filter: 'grayscale(1) opacity(0.4)', transition: 'filter 0.15s' }, '&:hover img': { filter: myPkg && !myPkg.shareEstimations ? 'grayscale(1) opacity(0.4)' : 'none' } }}>
+                                                <IconButton size='small' disabled={!!(myPkg && !myPkg.shareEstimations) || trialExpired === true} onClick={() => { setEstimateTitle(est.name); setEstimateIdForShare(est._id); setEstimateTotalCost(est.totalCost); }} sx={{ '& img': { filter: 'grayscale(1) opacity(0.4)', transition: 'filter 0.15s' }, '&:hover img': { filter: myPkg && !myPkg.shareEstimations ? 'grayscale(1) opacity(0.4)' : 'none' } }}>
                                                     <ImgElement src='/images/icons/toolbar/share.svg' sx={{ height: 20 }} />
                                                 </IconButton>
                                             </span>
                                         </Tooltip>
                                     )}
                                     {permEdit ? (
-                                        <IconButton size='small' onClick={() => { setEstimateTitle(est.name); setEstimateId(est._id); setEstimateTotalCost(est.totalCost); }} sx={{ '& img': { filter: 'grayscale(1) opacity(0.4)', transition: 'filter 0.15s' }, '&:hover img': { filter: 'none' } }}>
+                                        <IconButton size='small' disabled={trialExpired === true} onClick={() => { setEstimateTitle(est.name); setEstimateId(est._id); setEstimateTotalCost(est.totalCost); }} sx={{ '& img': { filter: 'grayscale(1) opacity(0.4)', transition: 'filter 0.15s' }, '&:hover img': { filter: 'none' } }}>
                                             <ImgElement src='/images/icons/edit.svg' sx={{ height: 20 }} />
                                         </IconButton>
                                     ) : (
@@ -279,14 +279,14 @@ export default function AccountEstimatesTab() {
                                     {permEdit && (
                                         <Tooltip title={myPkg && !myPkg.archiveEstimations ? 'Ապաակտիվ' : ''} placement='top'>
                                             <span>
-                                                <IconButton size='small' disabled={!!(myPkg && !myPkg.archiveEstimations)} onClick={() => onArchive(est._id)} sx={{ '& img': { filter: 'grayscale(1) opacity(0.4)', transition: 'filter 0.15s' }, '&:hover img': { filter: myPkg && !myPkg.archiveEstimations ? 'grayscale(1) opacity(0.4)' : 'none' } }}>
+                                                <IconButton size='small' disabled={!!(myPkg && !myPkg.archiveEstimations) || trialExpired === true} onClick={() => onArchive(est._id)} sx={{ '& img': { filter: 'grayscale(1) opacity(0.4)', transition: 'filter 0.15s' }, '&:hover img': { filter: myPkg && !myPkg.archiveEstimations ? 'grayscale(1) opacity(0.4)' : 'none' } }}>
                                                     <ImgElement src='/images/icons/toolbar/archive.svg' sx={{ height: 20 }} />
                                                 </IconButton>
                                             </span>
                                         </Tooltip>
                                     )}
                                     {permEdit && (
-                                        <IconButton size='small' onClick={() => onRemove(est._id)} sx={{ '& img': { filter: 'grayscale(1) opacity(0.4)', transition: 'filter 0.15s' }, '&:hover img': { filter: 'sepia(1) saturate(5) hue-rotate(310deg)' } }}>
+                                        <IconButton size='small' disabled={trialExpired === true} onClick={() => onRemove(est._id)} sx={{ '& img': { filter: 'grayscale(1) opacity(0.4)', transition: 'filter 0.15s' }, '&:hover img': { filter: 'sepia(1) saturate(5) hue-rotate(310deg)' } }}>
                                             <ImgElement src='/images/icons/delete.svg' sx={{ height: 20 }} />
                                         </IconButton>
                                     )}
@@ -299,7 +299,7 @@ export default function AccountEstimatesTab() {
 
             {estimateId &&
                 estimateTitle &&
-                (permEdit ? (
+                (permEdit && !trialExpired ? (
                     <EstimatePageDialog
                         estimateId={estimateId}
                         estimateTitle={estimateTitle}

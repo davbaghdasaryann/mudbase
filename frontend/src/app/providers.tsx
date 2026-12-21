@@ -13,7 +13,7 @@ import {getUserStoredLanguage} from '../i18n';
 
 import * as GD from '@/data/global_dispatch';
 import {ColorThemeMode, createAppTheme, defaultThemeMode} from '@/theme';
-import {CssBaseline, LinearProgress, Box} from '@mui/material';
+import {CssBaseline, LinearProgress} from '@mui/material';
 
 import '@/theme';
 import {NextAppProvider} from '@toolpad/core/nextjs';
@@ -136,8 +136,8 @@ function TrialGuard({children}: {children: React.ReactNode}) {
         }
     }, [trialExpired, allowedWhenExpired]);
 
-    // While loading, show blank — prevents page content flashing before we know status.
-    if (trialExpired === null) return <Box sx={{ width: '100%' }}><LinearProgress /></Box>;
+    // While loading, render nothing — avoids double loading bar.
+    if (trialExpired === null) return null;
     // Expired and on a blocked page — return null while redirect fires.
     if (trialExpired === true && !allowedWhenExpired) return null;
 
