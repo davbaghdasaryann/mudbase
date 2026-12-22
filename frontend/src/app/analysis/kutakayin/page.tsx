@@ -2,10 +2,11 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Box, Typography, IconButton, Tooltip, CircularProgress, Tab, Table, TableHead, TableBody, TableRow, TableCell } from '@mui/material';
+import { Box, Typography, IconButton, Tooltip, CircularProgress, Tab, Table, TableHead, TableBody, TableRow, TableCell, TextField } from '@mui/material';
 import { TabContext, TabList } from '@mui/lab';
 import FunctionsIcon from '@mui/icons-material/Functions';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import RequestQuoteOutlinedIcon from '@mui/icons-material/RequestQuoteOutlined';
@@ -80,6 +81,8 @@ export default function KutakayinPage() {
     const [matGroupsLoading, setMatGroupsLoading] = useState(false);
     const [laborExpanded, setLaborExpanded] = useState<Record<string, boolean>>({});
     const [matExpanded, setMatExpanded] = useState<Record<string, boolean>>({});
+    const [renamingId, setRenamingId] = useState<string | null>(null);
+    const [renameValue, setRenameValue] = useState('');
 
     useEffect(() => {
         Api.requestSession<KutakayinRecord[]>({ command: 'kutakayin/fetch_all' })
@@ -151,6 +154,21 @@ export default function KutakayinPage() {
         await Api.requestSession({ command: 'kutakayin/delete', args: { id } });
         setRecords(prev => prev.filter(r => r._id !== id));
         if (selectedId === id) router.push('/analysis/kutakayin');
+    };
+
+    const startRename = (rec: KutakayinRecord, e: React.MouseEvent) => {
+        e.stopPropagation();
+        setRenamingId(rec._id);
+        setRenameValue(rec.name);
+    };
+
+    const commitRename = async (id: string) => {
+        const name = renameValue.trim();
+        if (name) {
+            await Api.requestSession({ command: 'kutakayin/rename', args: { id, name } });
+            setRecords(prev => prev.map(r => r._id === id ? { ...r, name } : r));
+        }
+        setRenamingId(null);
     };
 
     const handleTabChange = (_: any, v: string) => {
@@ -504,18 +522,39 @@ export default function KutakayinPage() {
                 {records.map(rec => (
                     <Box
                         key={rec._id}
-                        onClick={() => router.push(`?id=${rec._id}`)}
-                        sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 2.5, py: 1.8, borderRadius: 2, border: '1px solid #e0f5f7', backgroundColor: '#fafeff', cursor: 'pointer', transition: 'box-shadow 0.15s, border-color 0.15s', '&:hover': { boxShadow: '0 2px 12px rgba(0,171,190,0.12)', borderColor: mainPrimaryColor } }}
+                        onClick={() => renamingId !== rec._id && router.push(`?id=${rec._id}`)}
+                        sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 2.5, py: 1.5, borderRadius: 2, border: '1px solid #e0f5f7', backgroundColor: '#fafeff', cursor: renamingId === rec._id ? 'default' : 'pointer', transition: 'box-shadow 0.15s, border-color 0.15s', '&:hover': renamingId === rec._id ? {} : { boxShadow: '0 2px 12px rgba(0,171,190,0.12)', borderColor: mainPrimaryColor } }}
                     >
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                            <FunctionsIcon sx={{ color: mainPrimaryColor, opacity: 0.6, fontSize: 20 }} />
-                            <Typography sx={{ fontWeight: 600, fontSize: '0.95rem' }}>{rec.name}</Typography>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flex: 1, minWidth: 0 }}>
+                            <FunctionsIcon sx={{ color: mainPrimaryColor, opacity: 0.6, fontSize: 20, flexShrink: 0 }} />
+                            {renamingId === rec._id ? (
+                                <TextField
+                                    value={renameValue}
+                                    onChange={e => setRenameValue(e.target.value)}
+                                    onBlur={() => commitRename(rec._id)}
+                                    onKeyDown={e => { if (e.key === 'Enter') commitRename(rec._id); if (e.key === 'Escape') setRenamingId(null); }}
+                                    onClick={e => e.stopPropagation()}
+                                    autoFocus
+                                    size='small'
+                                    variant='outlined'
+                                    sx={{ flex: 1, '& .MuiInputBase-input': { fontSize: '0.95rem', fontWeight: 600, py: '4px' } }}
+                                />
+                            ) : (
+                                <Typography sx={{ fontWeight: 600, fontSize: '0.95rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{rec.name}</Typography>
+                            )}
                         </Box>
-                        <Tooltip title={t('Delete')} placement='top'>
-                            <IconButton size='small' onClick={e => handleDelete(rec._id, e)} sx={{ color: '#c4c9d4', '&:hover': { color: '#ef4444' } }}>
-                                <DeleteOutlineIcon fontSize='small' />
-                            </IconButton>
-                        </Tooltip>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexShrink: 0, ml: 1 }}>
+                            <Tooltip title='Վերանվանել' placement='top'>
+                                <IconButton size='small' onClick={e => startRename(rec, e)} sx={{ color: '#c4c9d4', '&:hover': { color: mainPrimaryColor } }}>
+                                    <EditOutlinedIcon fontSize='small' />
+                                </IconButton>
+                            </Tooltip>
+                            <Tooltip title={t('Delete')} placement='top'>
+                                <IconButton size='small' onClick={e => handleDelete(rec._id, e)} sx={{ color: '#c4c9d4', '&:hover': { color: '#ef4444' } }}>
+                                    <DeleteOutlineIcon fontSize='small' />
+                                </IconButton>
+                            </Tooltip>
+                        </Box>
                     </Box>
                 ))}
             </Box>
