@@ -82,7 +82,16 @@ export default function KutakayinPage() {
                         </TabList>
                     </Box>
                     <Box sx={{ pt: 3 }}>
-                        {/* Tab content will be implemented */}
+                        {activeTab === 'general' && (
+                            <Box sx={{ display: 'flex', gap: 1 }}>
+                                <PageButton
+                                    variant='outlined'
+                                    label={'Կcел нахаhашив'} 
+                                    onClick={() => {}}
+                                    sx={{ borderRadius: '25px', height: '36px', '&:hover': { backgroundColor: mainPrimaryColor, color: '#fff', borderColor: mainPrimaryColor } }}
+                                />
+                            </Box>
+                        )}
                     </Box>
                 </TabContext>
             </PageContents>
