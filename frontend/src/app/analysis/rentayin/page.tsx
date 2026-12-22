@@ -386,7 +386,7 @@ export default function RentayinPage() {
     // Detail view
     if (selectedId) {
         if (detailLoading || !detail) return (
-            <PageContents title={t('Rentayin')}>
+            <PageContents title='Rentayin Analytics'>
                 <Box sx={{ display: 'flex', justifyContent: 'center', mt: 8 }}><CircularProgress /></Box>
             </PageContents>
         );
@@ -1582,13 +1582,13 @@ export default function RentayinPage() {
 
     // List view
     if (loading) return (
-        <PageContents title={t('Rentayin')}>
+        <PageContents title='Rentayin Analytics'>
             <Box sx={{ display: 'flex', justifyContent: 'center', mt: 8 }}><CircularProgress /></Box>
         </PageContents>
     );
 
     if (records.length === 0) return (
-        <PageContents title={t('Rentayin')}>
+        <PageContents title='Rentayin Analytics'>
             <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: 'calc(100vh - 180px)', gap: 2 }}>
                 <SavingsOutlinedIcon sx={{ fontSize: 100, color: mainPrimaryColor, opacity: 0.2 }} />
                 <Typography variant='h6' color='text.secondary' sx={{ fontWeight: 400 }}>{t('No rentayin created yet')}</Typography>
@@ -1606,7 +1606,7 @@ export default function RentayinPage() {
     );
 
     return (
-        <PageContents title={t('Rentayin')}>
+        <PageContents title='Rentayin Analytics'>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
                     <PageButton

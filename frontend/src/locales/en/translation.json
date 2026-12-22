@@ -927,14 +927,12 @@
   "Add listing": "Add listing",
   "My Listings": "My Listings",
   "No listings yet": "No listings yet",
-  "Material": "Material",
-  "Category": "Category",
-  "Price": "Price",
-  "Description": "Description",
   "None": "None",
   "draft": "Draft",
   "published": "Published",
   "Pick from library": "Pick from library",
   "Search library...": "Search library...",
-  "No results": "No results"
+  "No results": "No results",
+  "Rentayin Analytics": "Rental Analytics",
+  "Kutakayin Analytics": "Cumulative Analytics"
 }

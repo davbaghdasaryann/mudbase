@@ -72,7 +72,7 @@ export default function KutakayinPage() {
             router.replace(`?${p.toString()}`, { scroll: false });
         };
         return (
-            <PageContents title={t('Kutakayin')}>
+            <PageContents title='Kutakayin Analytics'>
                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 2, gap: 1 }}>
                     <IconButton onClick={() => router.push('/analysis/kutakayin')} size='small' sx={{ color: 'text.secondary', '&:hover': { color: mainPrimaryColor } }}>
                         <ArrowBackIcon fontSize='small' />
@@ -141,13 +141,13 @@ export default function KutakayinPage() {
 
     // List view
     if (loading) return (
-        <PageContents title={t('Kutakayin')}>
+        <PageContents title='Kutakayin Analytics'>
             <Box sx={{ display: 'flex', justifyContent: 'center', mt: 8 }}><CircularProgress /></Box>
         </PageContents>
     );
 
     if (records.length === 0) return (
-        <PageContents title={t('Kutakayin')}>
+        <PageContents title='Kutakayin Analytics'>
             <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: 'calc(100vh - 180px)', gap: 2 }}>
                 <FunctionsIcon sx={{ fontSize: 90, color: mainPrimaryColor, opacity: 0.25 }} />
                 <Typography variant='h6' color='text.secondary' sx={{ fontWeight: 400 }}>{t('No analytics created yet')}</Typography>
@@ -162,7 +162,7 @@ export default function KutakayinPage() {
     );
 
     return (
-        <PageContents title={t('Kutakayin')}>
+        <PageContents title='Kutakayin Analytics'>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
                     <PageButton
