@@ -1,26 +1,121 @@
 'use client';
 
-import { Box, Typography } from '@mui/material';
+import { useState, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Box, Typography, IconButton, Tooltip, CircularProgress } from '@mui/material';
 import StackedLineChartIcon from '@mui/icons-material/StackedLineChart';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useTranslation } from 'react-i18next';
 import PageContents from '@/components/PageContents';
 import { PageButton } from '@/tsui/Buttons/PageButton';
 import { mainPrimaryColor } from '@/theme';
+import * as Api from '@/api';
+import KutakayinCreateDialog from './KutakayinCreateDialog';
+
+interface KutakayinRecord {
+    _id: string;
+    name: string;
+    createdAt: string;
+}
 
 export default function KutakayinPage() {
     const { t } = useTranslation();
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const selectedId = searchParams.get('id');
 
-    return (
+    const [records, setRecords] = useState<KutakayinRecord[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [createOpen, setCreateOpen] = useState(false);
+
+    useEffect(() => {
+        Api.requestSession<KutakayinRecord[]>({ command: 'kutakayin/fetch_all' })
+            .then(data => setRecords(data))
+            .catch(() => {})
+            .finally(() => setLoading(false));
+    }, []);
+
+    const handleCreate = (record: { _id: string; name: string }) => {
+        setRecords(prev => [{ ...record, createdAt: new Date().toISOString() }, ...prev]);
+        setCreateOpen(false);
+        router.push(`?id=${record._id}`);
+    };
+
+    const handleDelete = async (id: string, e: React.MouseEvent) => {
+        e.stopPropagation();
+        await Api.requestSession({ command: 'kutakayin/delete', args: { id } });
+        setRecords(prev => prev.filter(r => r._id !== id));
+        if (selectedId === id) router.push('/analysis/kutakayin');
+    };
+
+    // Detail view
+    if (selectedId) {
+        const record = records.find(r => r._id === selectedId);
+        return (
+            <PageContents title={record?.name ?? t('Kutakayin')}>
+                <Box sx={{ display: 'flex', alignItems: 'center', mb: 2, gap: 1 }}>
+                    <IconButton onClick={() => router.push('/analysis/kutakayin')} size='small' sx={{ color: 'text.secondary', '&:hover': { color: mainPrimaryColor } }}>
+                        <ArrowBackIcon fontSize='small' />
+                    </IconButton>
+                    <Typography variant='h6' sx={{ fontWeight: 600 }}>{record?.name}</Typography>
+                </Box>
+                {/* Tabs and content will be added here */}
+            </PageContents>
+        );
+    }
+
+    // List view
+    if (loading) return (
+        <PageContents title={t('Kutakayin')}>
+            <Box sx={{ display: 'flex', justifyContent: 'center', mt: 8 }}><CircularProgress /></Box>
+        </PageContents>
+    );
+
+    if (records.length === 0) return (
         <PageContents title={t('Kutakayin')}>
             <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: 'calc(100vh - 180px)', gap: 2 }}>
                 <StackedLineChartIcon sx={{ fontSize: 90, color: mainPrimaryColor, opacity: 0.25 }} />
                 <Typography variant='h6' color='text.secondary' sx={{ fontWeight: 400 }}>{t('No analytics created yet')}</Typography>
                 <PageButton
                     variant='outlined' label={t('Create')} size='large'
-                    onClick={() => {}}
+                    onClick={() => setCreateOpen(true)}
                     sx={{ borderRadius: '25px', height: '40px', mt: 1, '&:hover': { backgroundColor: mainPrimaryColor, color: '#fff', borderColor: mainPrimaryColor } }}
                 />
             </Box>
+            <KutakayinCreateDialog open={createOpen} onClose={() => setCreateOpen(false)} onCreate={handleCreate} />
+        </PageContents>
+    );
+
+    return (
+        <PageContents title={t('Kutakayin')}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+                    <PageButton
+                        variant='outlined' label={t('Create')}
+                        onClick={() => setCreateOpen(true)}
+                        sx={{ borderRadius: '25px', height: '36px', '&:hover': { backgroundColor: mainPrimaryColor, color: '#fff', borderColor: mainPrimaryColor } }}
+                    />
+                </Box>
+                {records.map(rec => (
+                    <Box
+                        key={rec._id}
+                        onClick={() => router.push(`?id=${rec._id}`)}
+                        sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 2.5, py: 1.8, borderRadius: 2, border: '1px solid #e0f5f7', backgroundColor: '#fafeff', cursor: 'pointer', transition: 'box-shadow 0.15s, border-color 0.15s', '&:hover': { boxShadow: '0 2px 12px rgba(0,171,190,0.12)', borderColor: mainPrimaryColor } }}
+                    >
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                            <StackedLineChartIcon sx={{ color: mainPrimaryColor, opacity: 0.6, fontSize: 20 }} />
+                            <Typography sx={{ fontWeight: 600, fontSize: '0.95rem' }}>{rec.name}</Typography>
+                        </Box>
+                        <Tooltip title={t('Delete')} placement='top'>
+                            <IconButton size='small' onClick={e => handleDelete(rec._id, e)} sx={{ color: '#c4c9d4', '&:hover': { color: '#ef4444' } }}>
+                                <DeleteOutlineIcon fontSize='small' />
+                            </IconButton>
+                        </Tooltip>
+                    </Box>
+                ))}
+            </Box>
+            <KutakayinCreateDialog open={createOpen} onClose={() => setCreateOpen(false)} onCreate={handleCreate} />
         </PageContents>
     );
 }
