@@ -17,7 +17,7 @@ import TimelineIcon from '@mui/icons-material/Timeline';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import MenuBookIcon from '@mui/icons-material/MenuBook';
 import StackedLineChartIcon from '@mui/icons-material/StackedLineChart';
-import WaterfallChartIcon from '@mui/icons-material/WaterfallChart';
+import FunctionsIcon from '@mui/icons-material/Functions';
 import PeopleOutlinedIcon from '@mui/icons-material/PeopleOutlined';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import SpeedIcon from '@mui/icons-material/Speed';
@@ -489,7 +489,7 @@ function useMainNavigation() {
                     {segment: 'comparative', title: t('Comparative'), icon: <CompareArrowsIcon />},
                     {segment: 'chronological', title: t('Chronological'), icon: <TimelineIcon />},
                     {segment: 'rentayin', title: t('Rentayin'), icon: <ReceiptLongOutlinedIcon />},
-                    {segment: 'kutakayin', title: t('Kutakayin'), icon: <WaterfallChartIcon />},
+                    {segment: 'kutakayin', title: t('Kutakayin'), icon: <FunctionsIcon />},
                 ],
             });
             navigation.push({segment: 'performance', title: t('Performance'), icon: <SpeedIcon />});

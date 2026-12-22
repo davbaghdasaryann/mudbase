@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Box, Typography, IconButton, Tooltip, CircularProgress, Tab } from '@mui/material';
 import { TabContext, TabList } from '@mui/lab';
-import WaterfallChartIcon from '@mui/icons-material/WaterfallChart';
+import FunctionsIcon from '@mui/icons-material/Functions';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
@@ -149,7 +149,7 @@ export default function KutakayinPage() {
     if (records.length === 0) return (
         <PageContents title={t('Kutakayin')}>
             <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: 'calc(100vh - 180px)', gap: 2 }}>
-                <WaterfallChartIcon sx={{ fontSize: 90, color: mainPrimaryColor, opacity: 0.25 }} />
+                <FunctionsIcon sx={{ fontSize: 90, color: mainPrimaryColor, opacity: 0.25 }} />
                 <Typography variant='h6' color='text.secondary' sx={{ fontWeight: 400 }}>{t('No analytics created yet')}</Typography>
                 <PageButton
                     variant='outlined' label={t('Create')} size='large'
@@ -178,7 +178,7 @@ export default function KutakayinPage() {
                         sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 2.5, py: 1.8, borderRadius: 2, border: '1px solid #e0f5f7', backgroundColor: '#fafeff', cursor: 'pointer', transition: 'box-shadow 0.15s, border-color 0.15s', '&:hover': { boxShadow: '0 2px 12px rgba(0,171,190,0.12)', borderColor: mainPrimaryColor } }}
                     >
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                            <WaterfallChartIcon sx={{ color: mainPrimaryColor, opacity: 0.6, fontSize: 20 }} />
+                            <FunctionsIcon sx={{ color: mainPrimaryColor, opacity: 0.6, fontSize: 20 }} />
                             <Typography sx={{ fontWeight: 600, fontSize: '0.95rem' }}>{rec.name}</Typography>
                         </Box>
                         <Tooltip title={t('Delete')} placement='top'>
