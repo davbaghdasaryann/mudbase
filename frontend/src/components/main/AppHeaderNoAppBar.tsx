@@ -22,6 +22,8 @@ import BarChartIcon from '@mui/icons-material/BarChart';
 import AccountTreeIcon from '@mui/icons-material/AccountTree';
 import CompareArrowsIcon from '@mui/icons-material/CompareArrows';
 import TimelineIcon from '@mui/icons-material/Timeline';
+import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
+import FunctionsIcon from '@mui/icons-material/Functions';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
@@ -50,6 +52,8 @@ export default function AppHeaderNoAppBar(props: PageContentsProps) {
         if (pathname === '/analysis/structural') return <AccountTreeIcon sx={{ height: 30, width: 30, color: '#00ABBE' }} />;
         if (pathname === '/analysis/comparative') return <CompareArrowsIcon sx={{ height: 30, width: 30, color: '#00ABBE' }} />;
         if (pathname === '/analysis/chronological') return <TimelineIcon sx={{ height: 30, width: 30, color: '#00ABBE' }} />;
+        if (pathname === '/analysis/rentayin') return <ReceiptLongOutlinedIcon sx={{ height: 30, width: 30, color: '#00ABBE' }} />;
+        if (pathname === '/analysis/kutakayin') return <FunctionsIcon sx={{ height: 30, width: 30, color: '#00ABBE' }} />;
 
         const currentPath = pathname?.split('/')[1]; // Get first segment after /
 
