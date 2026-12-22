@@ -65,7 +65,7 @@ export default function KutakayinPage() {
             router.replace(`?${p.toString()}`, { scroll: false });
         };
         return (
-            <PageContents title={record?.name ?? t('Kutakayin')}>
+            <PageContents title={t('Kutakayin')}>
                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 2, gap: 1 }}>
                     <IconButton onClick={() => router.push('/analysis/kutakayin')} size='small' sx={{ color: 'text.secondary', '&:hover': { color: mainPrimaryColor } }}>
                         <ArrowBackIcon fontSize='small' />
