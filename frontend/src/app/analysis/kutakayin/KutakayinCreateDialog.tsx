@@ -27,7 +27,7 @@ export default function KutakayinCreateDialog({ open, onClose, onCreate }: Props
         try {
             const result = await Api.requestSession<{ _id: string; name: string }>({
                 command: 'kutakayin/create',
-                body: { name: name.trim() },
+                json: { name: name.trim() },
             });
             setName('');
             onCreate(result);
