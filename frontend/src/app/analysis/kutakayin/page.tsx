@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Box, Typography, IconButton, Tooltip, CircularProgress, Tab } from '@mui/material';
+import { Box, Typography, IconButton, Tooltip, CircularProgress, Tab, Table, TableHead, TableBody, TableRow, TableCell } from '@mui/material';
 import { TabContext, TabList } from '@mui/lab';
 import FunctionsIcon from '@mui/icons-material/Functions';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
@@ -15,6 +15,8 @@ import CategoryOutlinedIcon from '@mui/icons-material/CategoryOutlined';
 import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
 import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined';
 import AddCardOutlinedIcon from '@mui/icons-material/AddCardOutlined';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import { useTranslation } from 'react-i18next';
 import PageContents from '@/components/PageContents';
 import { PageButton } from '@/tsui/Buttons/PageButton';
@@ -23,12 +25,42 @@ import * as Api from '@/api';
 import KutakayinCreateDialog from './KutakayinCreateDialog';
 import ChooseEstimationDialog from '@/app/analysis/structural/ChooseEstimationDialog';
 
+interface KutakayinRow {
+    laborItemId: string;
+    estimateRowId?: string;
+    laborOfferItemName: string;
+    unitSymbol: string;
+    quantity: number;
+    estimatedUnitCost: number;
+    estimatedMaterialUnitCost: number;
+    actualUnitCost: number | null;
+    actualMaterialUnitCost: number | null;
+    unitCostSource: string | null;
+    sectionName: string;
+    subsectionName: string;
+}
+
+interface LaborRow { _id: string; laborItemId: string; isGroupRow: boolean; fullCode: string; catalogName: string; laborOfferItemName: string; unitSymbol: string; quantity: number; changableAveragePrice: number; cost: number; }
+interface GroupedLabor { laborItemId: string; fullCode: string; name: string; unitSymbol: string; totalCost: number; totalQuantity: number; items: LaborRow[]; }
+interface MaterialRow { _id: string; materialItemId: string; materialCatalogName: string; materialCatalogFullCode: string; materialOfferItemName: string; unitSymbol: string; quantity: number; changableAveragePrice: number; cost: number; }
+interface GroupedMaterial { materialItemId: string; materialFullCode: string; materialName: string; unitSymbol: string; totalCost: number; totalQuantity: number; items: MaterialRow[]; }
+
 interface KutakayinRecord {
     _id: string;
     name: string;
+    estimateId?: string;
     estimateName?: string;
+    rows?: KutakayinRow[];
     createdAt: string;
 }
+
+const GSEP = '1px solid #e8f4f6';
+const ROW_LINE = '1px solid #f0f2f4';
+const thBase: React.CSSProperties = { padding: '8px 10px', whiteSpace: 'nowrap', position: 'relative', fontWeight: 600, fontSize: '0.75rem', color: '#6b7280', backgroundColor: '#fff', letterSpacing: '0.03em', textTransform: 'uppercase', border: 'none', borderBottom: '2px solid #e8f7f9' };
+const thStyle = (extra: React.CSSProperties = {}): React.CSSProperties => ({ ...thBase, ...extra });
+const tdBase: React.CSSProperties = { padding: '7px 10px', fontSize: '0.82rem', verticalAlign: 'middle', border: 'none', borderBottom: ROW_LINE };
+const tdStyle = (extra: React.CSSProperties = {}): React.CSSProperties => ({ ...tdBase, ...extra });
+const NCOLS = 9;
 
 export default function KutakayinPage() {
     const { t } = useTranslation();
@@ -40,13 +72,73 @@ export default function KutakayinPage() {
     const [loading, setLoading] = useState(true);
     const [createOpen, setCreateOpen] = useState(false);
     const [pickEstimateOpen, setPickEstimateOpen] = useState(false);
+    const [detail, setDetail] = useState<KutakayinRecord | null>(null);
+    const [detailLoading, setDetailLoading] = useState(false);
+    const [laborGroups, setLaborGroups] = useState<GroupedLabor[]>([]);
+    const [laborGroupsLoading, setLaborGroupsLoading] = useState(false);
+    const [matGroups, setMatGroups] = useState<GroupedMaterial[]>([]);
+    const [matGroupsLoading, setMatGroupsLoading] = useState(false);
+    const [laborExpanded, setLaborExpanded] = useState<Record<string, boolean>>({});
+    const [matExpanded, setMatExpanded] = useState<Record<string, boolean>>({});
 
     useEffect(() => {
         Api.requestSession<KutakayinRecord[]>({ command: 'kutakayin/fetch_all' })
-            .then(data => setRecords(data))
+            .then(data => setRecords(data ?? []))
             .catch(() => {})
             .finally(() => setLoading(false));
     }, []);
+
+    useEffect(() => {
+        if (!selectedId) { setDetail(null); setLaborGroups([]); setMatGroups([]); return; }
+        setDetailLoading(true);
+        Api.requestSession<KutakayinRecord>({ command: 'kutakayin/fetch', args: { id: selectedId } })
+            .then(data => { setDetail(data ?? null); })
+            .catch(() => {})
+            .finally(() => setDetailLoading(false));
+    }, [selectedId]);
+
+    const tabParam = searchParams.get('tab');
+    const activeTab = tabParam && ['general', 'table', 'works', 'materials'].includes(tabParam) ? tabParam : 'general';
+
+    useEffect(() => {
+        const estimateId = detail?.estimateId;
+        if (!estimateId || !selectedId) return;
+        if (activeTab === 'works' && laborGroups.length === 0) {
+            setLaborGroupsLoading(true);
+            Api.requestSession<LaborRow[]>({ command: 'estimate/fetch_labor_for_analysis', args: { estimateId } })
+                .then(rows_ => {
+                    const map = new Map<string, GroupedLabor>();
+                    for (const row of (rows_ ?? [])) {
+                        const key = String(row.laborItemId);
+                        const name = row.isGroupRow ? (row.laborOfferItemName || row.catalogName) : row.catalogName;
+                        if (!map.has(key)) map.set(key, { laborItemId: key, fullCode: row.fullCode, name, unitSymbol: row.unitSymbol ?? '', totalCost: 0, totalQuantity: 0, items: [] });
+                        const g = map.get(key)!;
+                        g.totalCost += row.cost;
+                        g.totalQuantity += Number(row.quantity ?? 0);
+                        g.items.push(row);
+                    }
+                    setLaborGroups(Array.from(map.values()));
+                })
+                .finally(() => setLaborGroupsLoading(false));
+        }
+        if (activeTab === 'materials' && matGroups.length === 0) {
+            setMatGroupsLoading(true);
+            Api.requestSession<MaterialRow[]>({ command: 'estimate/fetch_materials_for_analysis', args: { estimateId } })
+                .then(rows_ => {
+                    const map = new Map<string, GroupedMaterial>();
+                    for (const row of (rows_ ?? [])) {
+                        const key = String(row.materialItemId);
+                        if (!map.has(key)) map.set(key, { materialItemId: key, materialFullCode: row.materialCatalogFullCode, materialName: row.materialCatalogName || row.materialOfferItemName, unitSymbol: row.unitSymbol ?? '', totalCost: 0, totalQuantity: 0, items: [] });
+                        const g = map.get(key)!;
+                        g.totalCost += row.cost;
+                        g.totalQuantity += Number(row.quantity ?? 0);
+                        g.items.push(row);
+                    }
+                    setMatGroups(Array.from(map.values()));
+                })
+                .finally(() => setMatGroupsLoading(false));
+        }
+    }, [activeTab, detail?.estimateId]);
 
     const handleCreate = (record: { _id: string; name: string }) => {
         setRecords(prev => [{ ...record, createdAt: new Date().toISOString() }, ...prev]);
@@ -61,16 +153,18 @@ export default function KutakayinPage() {
         if (selectedId === id) router.push('/analysis/kutakayin');
     };
 
+    const handleTabChange = (_: any, v: string) => {
+        const p = new URLSearchParams(searchParams.toString());
+        p.set('tab', v);
+        router.replace(`?${p.toString()}`, { scroll: false });
+    };
+
     // Detail view
     if (selectedId) {
-        const record = records.find(r => r._id === selectedId);
-        const tabParam = searchParams.get('tab');
-        const activeTab = tabParam && ['general', 'table', 'works', 'materials'].includes(tabParam) ? tabParam : 'general';
-        const handleTabChange = (_: any, v: string) => {
-            const p = new URLSearchParams(searchParams.toString());
-            p.set('tab', v);
-            router.replace(`?${p.toString()}`, { scroll: false });
-        };
+        const record = records.find(r => r._id === selectedId) ?? detail ?? null;
+        const linkedEstimateName = record?.estimateName ?? detail?.estimateName;
+        const rows = detail?.rows ?? [];
+
         return (
             <PageContents title='Kutakayin Analytics'>
                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 2, gap: 1 }}>
@@ -88,9 +182,10 @@ export default function KutakayinPage() {
                             <Tab label={<Box component='span' sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}><CategoryOutlinedIcon sx={{ fontSize: 18 }} />Նյութեր</Box>} value='materials' />
                         </TabList>
                     </Box>
-                    <Box sx={{ pt: 3 }}>
-                        {activeTab === 'general' && (
-                            <>
+
+                    {/* General tab */}
+                    {activeTab === 'general' && (
+                        <Box sx={{ pt: 3 }}>
                             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
                                 <Box onClick={() => setPickEstimateOpen(true)} sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 0.5, width: 118, height: 96, px: 1, py: 1, bgcolor: '#fff', borderRadius: 3, boxShadow: '0 2px 8px rgba(0,0,0,0.08)', cursor: 'pointer', transition: 'box-shadow 0.2s, transform 0.15s, background-color 0.15s', '&:hover': { boxShadow: '0 4px 16px rgba(0,0,0,0.13)', transform: 'translateY(-2px)', bgcolor: 'rgba(0,163,180,0.06)' }, '&:hover svg': { opacity: '1 !important' } }}>
                                     <RequestQuoteOutlinedIcon sx={{ fontSize: 24, color: mainPrimaryColor, opacity: 0.55 }} />
@@ -113,28 +208,273 @@ export default function KutakayinPage() {
                                     <Typography sx={{ fontSize: '0.68rem', fontWeight: 600, color: '#1a1a1a', textAlign: 'center', lineHeight: 1.25 }}>Վերադիր ծախսեր</Typography>
                                 </Box>
                             </Box>
-                            {record?.estimateName && (
-                                <Box sx={{ mt: 2, display: 'flex', alignItems: 'center', gap: 1, px: 2, py: 1.2, bgcolor: '#f0fbfc', borderRadius: 2, border: '1px solid #c8eef2', maxWidth: 480 }}>
-                                    <RequestQuoteOutlinedIcon sx={{ fontSize: 18, color: mainPrimaryColor, flexShrink: 0 }} />
-                                    <Box sx={{ minWidth: 0 }}>
-                                        <Typography sx={{ fontSize: '0.68rem', color: '#6b7280', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Նախահաշիվ</Typography>
-                                        <Typography sx={{ fontSize: '0.88rem', fontWeight: 600, color: '#1a1a1a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{record.estimateName}</Typography>
-                                    </Box>
+                        </Box>
+                    )}
+
+                    {/* Table tab */}
+                    {activeTab === 'table' && (
+                        <Box sx={{ pt: 2 }}>
+                            {!detailLoading && !linkedEstimateName && (
+                                <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: 8, gap: 1.5, color: 'text.secondary' }}>
+                                    <TableChartOutlinedIcon sx={{ fontSize: 48, opacity: 0.2 }} />
+                                    <Typography sx={{ fontSize: '0.9rem' }}>Նախ կցեք նախահաշիվ «Ընդհանուր» ներդիրում</Typography>
                                 </Box>
                             )}
-                            </>
-                        )}
-                    </Box>
+                            {detailLoading && (
+                                <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}><CircularProgress size={28} /></Box>
+                            )}
+                            {!detailLoading && linkedEstimateName && rows.length === 0 && (
+                                <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+                                    <Typography sx={{ fontSize: '0.88rem', color: 'text.secondary' }}>Տողեր չկան</Typography>
+                                </Box>
+                            )}
+                            {rows.length > 0 && (() => {
+                                const sections: string[] = [];
+                                const subsMap = new Map<string, string[]>();
+                                for (const r of rows) {
+                                    const sec = r.sectionName || '';
+                                    const sub = r.subsectionName || '';
+                                    if (!sections.includes(sec)) sections.push(sec);
+                                    if (!subsMap.has(sec)) subsMap.set(sec, []);
+                                    const subs = subsMap.get(sec)!;
+                                    if (!subs.includes(sub)) subs.push(sub);
+                                }
+                                let rowCounter = 0;
+                                return (
+                                    <Box sx={{ overflowX: 'auto', borderRadius: 2, boxShadow: '0 2px 8px rgba(0,0,0,0.06)', background: '#fff' }}>
+                                        <table style={{ tableLayout: 'fixed', borderCollapse: 'collapse', width: '100%', minWidth: 900 }}>
+                                            <colgroup>
+                                                <col style={{ width: 44 }} />
+                                                <col style={{ width: 320 }} />
+                                                <col style={{ width: 70 }} />
+                                                <col style={{ width: 80 }} />
+                                                <col style={{ width: 110 }} />
+                                                <col style={{ width: 110 }} />
+                                                <col style={{ width: 80 }} />
+                                                <col style={{ width: 110 }} />
+                                                <col style={{ width: 110 }} />
+                                            </colgroup>
+                                            <thead>
+                                                <tr>
+                                                    <th rowSpan={2} style={thStyle({ textAlign: 'center', verticalAlign: 'middle' })}>#</th>
+                                                    <th rowSpan={2} style={thStyle({ textAlign: 'left', verticalAlign: 'middle' })}>Աշխատանքի անվանումը</th>
+                                                    <th rowSpan={2} style={thStyle({ textAlign: 'center', verticalAlign: 'middle' })}>Միավոր</th>
+                                                    <th colSpan={3} style={thStyle({ textAlign: 'center', borderLeft: GSEP, color: mainPrimaryColor })}>Նախահաշիվ</th>
+                                                    <th colSpan={3} style={thStyle({ textAlign: 'center', borderLeft: GSEP, color: mainPrimaryColor })}>Հաշվարկային</th>
+                                                </tr>
+                                                <tr>
+                                                    <th style={thStyle({ textAlign: 'center', fontSize: '0.7rem', color: '#9ca3af', borderLeft: GSEP })}>քանակ</th>
+                                                    <th style={thStyle({ textAlign: 'center', fontSize: '0.7rem', color: '#9ca3af' })}>Միավորի արժեք</th>
+                                                    <th style={thStyle({ textAlign: 'center', fontSize: '0.7rem', color: '#9ca3af' })}>Ընդհանուր</th>
+                                                    <th style={thStyle({ textAlign: 'center', fontSize: '0.7rem', color: '#9ca3af', borderLeft: GSEP })}>քանակ</th>
+                                                    <th style={thStyle({ textAlign: 'center', fontSize: '0.7rem', color: '#9ca3af' })}>Միավորի արժեք</th>
+                                                    <th style={thStyle({ textAlign: 'center', fontSize: '0.7rem', color: '#9ca3af' })}>Ընդհանուր</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {sections.map((sec, si) => {
+                                                    const subs = subsMap.get(sec) ?? [];
+                                                    return (
+                                                        <React.Fragment key={`sec-${si}`}>
+                                                            {sec && (
+                                                                <tr>
+                                                                    <td colSpan={NCOLS} style={tdStyle({ fontWeight: 700, fontSize: '0.78rem', color: '#00818f', paddingLeft: 12, paddingTop: si > 0 ? 18 : 10, paddingBottom: 4, letterSpacing: '0.05em', textTransform: 'uppercase' as const, borderBottom: '1px solid #d6eef1', backgroundColor: '#f9feff' })}>
+                                                                        {si + 1}. {sec}
+                                                                    </td>
+                                                                </tr>
+                                                            )}
+                                                            {subs.map((sub, subI) => {
+                                                                const subRows = rows.filter(r => (r.sectionName || '') === sec && (r.subsectionName || '') === sub);
+                                                                return (
+                                                                    <React.Fragment key={`sub-${si}-${subI}`}>
+                                                                        {sub && (
+                                                                            <tr>
+                                                                                <td colSpan={NCOLS} style={tdStyle({ paddingLeft: 24, paddingTop: 8, paddingBottom: 4, color: '#6b7280', fontSize: '0.77rem', fontWeight: 500, borderBottom: '1px solid #f0f2f4' })}>
+                                                                                    {si + 1}.{subI + 1}. {sub}
+                                                                                </td>
+                                                                            </tr>
+                                                                        )}
+                                                                        {subRows.map(row => {
+                                                                            const globalIdx = rows.indexOf(row);
+                                                                            const estUnitFull = row.estimatedUnitCost + (row.estimatedMaterialUnitCost ?? 0);
+                                                                            const estTotal = estUnitFull * row.quantity;
+                                                                            const actUnitFull = (row.unitCostSource === 'library' || row.unitCostSource === 'market')
+                                                                                ? (row.actualUnitCost ?? 0) + (row.actualMaterialUnitCost ?? row.estimatedMaterialUnitCost ?? 0)
+                                                                                : row.actualUnitCost;
+                                                                            const actTotal = actUnitFull !== null && actUnitFull > 0 ? actUnitFull * row.quantity : null;
+                                                                            rowCounter++;
+                                                                            return (
+                                                                                <tr key={globalIdx} style={{ backgroundColor: '#fff' }}
+                                                                                    onMouseEnter={e => { (e.currentTarget as HTMLTableRowElement).style.backgroundColor = '#f8fdfe'; }}
+                                                                                    onMouseLeave={e => { (e.currentTarget as HTMLTableRowElement).style.backgroundColor = '#fff'; }}
+                                                                                >
+                                                                                    <td style={tdStyle({ textAlign: 'center', color: '#bbb', fontSize: '0.74rem' })}>{rowCounter}</td>
+                                                                                    <td style={tdStyle({ whiteSpace: 'normal' })}><span style={{ fontSize: '0.82rem', fontWeight: 500, color: '#111' }}>{row.laborOfferItemName}</span></td>
+                                                                                    <td style={tdStyle({ textAlign: 'center', color: '#888', fontSize: '0.78rem' })}>{row.unitSymbol}</td>
+                                                                                    <td style={tdStyle({ textAlign: 'center', color: '#777', borderLeft: GSEP })}>{row.quantity.toLocaleString()}</td>
+                                                                                    <td style={tdStyle({ textAlign: 'center', color: '#555' })}>{estUnitFull > 0 ? Math.round(estUnitFull).toLocaleString() : '—'}</td>
+                                                                                    <td style={tdStyle({ textAlign: 'center', fontWeight: 500, color: '#333' })}>{estTotal > 0 ? Math.round(estTotal).toLocaleString() : '—'}</td>
+                                                                                    <td style={tdStyle({ textAlign: 'center', color: '#777', borderLeft: GSEP })}>{row.quantity.toLocaleString()}</td>
+                                                                                    <td style={tdStyle({ textAlign: 'center', color: row.unitCostSource ? '#111' : '#ccc' })}>{actUnitFull !== null && actUnitFull > 0 ? Math.round(actUnitFull).toLocaleString() : '—'}</td>
+                                                                                    <td style={tdStyle({ textAlign: 'center', fontWeight: 500, color: actTotal !== null ? '#111' : '#ccc' })}>{actTotal !== null ? Math.round(actTotal).toLocaleString() : '—'}</td>
+                                                                                </tr>
+                                                                            );
+                                                                        })}
+                                                                    </React.Fragment>
+                                                                );
+                                                            })}
+                                                        </React.Fragment>
+                                                    );
+                                                })}
+                                            </tbody>
+                                        </table>
+                                    </Box>
+                                );
+                            })()}
+                        </Box>
+                    )}
+
+                    {/* Works tab */}
+                    {activeTab === 'works' && (
+                        <Box sx={{ pt: 2, pb: 2 }}>
+                            {(detailLoading || laborGroupsLoading) && <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}><CircularProgress size={28} /></Box>}
+                            {!detailLoading && !linkedEstimateName && (
+                                <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: 8, gap: 1.5, color: 'text.secondary' }}>
+                                    <EngineeringIcon sx={{ fontSize: 48, opacity: 0.2 }} />
+                                    <Typography sx={{ fontSize: '0.9rem' }}>Նախ կցեք նախահաշիվ «Ընդհանուր» ներդիրում</Typography>
+                                </Box>
+                            )}
+                            {linkedEstimateName && !laborGroupsLoading && laborGroups.length > 0 && (() => {
+                                const totalCost = laborGroups.reduce((s, g) => s + g.totalCost, 0);
+                                const pct = (cost: number) => totalCost > 0 ? ((cost / totalCost) * 100).toFixed(2) + '%' : '0%';
+                                return (
+                                    <Table size='small' sx={{ '& .MuiTableCell-root': { borderColor: '#f0f0f0' } }}>
+                                        <TableHead><TableRow sx={{ backgroundColor: '#f9f9f9' }}>
+                                            <TableCell sx={{ fontWeight: 600, pl: 1.5 }}>{t('Name')}</TableCell>
+                                            <TableCell align='center' sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{t('Unit')}</TableCell>
+                                            <TableCell align='center' sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{t('Quantity')}</TableCell>
+                                            <TableCell align='right' sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>Ընդհանուր</TableCell>
+                                            <TableCell align='right' sx={{ fontWeight: 600, width: 60 }}>%</TableCell>
+                                        </TableRow></TableHead>
+                                        <TableBody>
+                                            {laborGroups.map(group => {
+                                                const isOpen = !!laborExpanded[group.laborItemId];
+                                                return (
+                                                    <React.Fragment key={group.laborItemId}>
+                                                        <TableRow onClick={() => setLaborExpanded(p => ({ ...p, [group.laborItemId]: !p[group.laborItemId] }))} sx={{ cursor: 'pointer', backgroundColor: '#fafafa', '&:hover': { backgroundColor: '#f0f9fb' } }}>
+                                                            <TableCell sx={{ pl: 1, py: 1.5 }}>
+                                                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                                                    {isOpen ? <ExpandLessIcon fontSize='small' sx={{ color: 'text.secondary', fontSize: 18 }} /> : <ExpandMoreIcon fontSize='small' sx={{ color: 'text.secondary', fontSize: 18 }} />}
+                                                                    <Typography variant='body2' sx={{ fontWeight: 500 }}>
+                                                                        {group.fullCode && <Box component='span' sx={{ color: mainPrimaryColor, mr: 1 }}>{group.fullCode}</Box>}
+                                                                        {group.name}
+                                                                    </Typography>
+                                                                </Box>
+                                                            </TableCell>
+                                                            <TableCell align='center' sx={{ py: 1.5, color: 'text.secondary' }}>{group.unitSymbol}</TableCell>
+                                                            <TableCell align='center' sx={{ py: 1.5 }}>{group.totalQuantity.toLocaleString(undefined, { maximumFractionDigits: 1 })}</TableCell>
+                                                            <TableCell align='right' sx={{ py: 1.5, fontWeight: 500 }}>{Math.round(group.totalCost).toLocaleString()} AMD</TableCell>
+                                                            <TableCell align='right' sx={{ py: 1.5, color: 'text.secondary', fontSize: '0.8rem' }}>{pct(group.totalCost)}</TableCell>
+                                                        </TableRow>
+                                                        {isOpen && group.items.map((item, idx) => (
+                                                            <TableRow key={String(item._id)} sx={{ '&:hover': { backgroundColor: '#f5fdfe' } }}>
+                                                                <TableCell sx={{ pl: 5, py: 1.5 }}><Typography variant='body2' color='text.secondary'>{idx + 1}. {item.laborOfferItemName || item.catalogName}</Typography></TableCell>
+                                                                <TableCell align='center' sx={{ color: 'text.secondary', py: 1.5 }}>{item.unitSymbol}</TableCell>
+                                                                <TableCell align='center' sx={{ color: 'text.secondary', py: 1.5 }}>{Number(item.quantity ?? 0).toLocaleString(undefined, { maximumFractionDigits: 1 })}</TableCell>
+                                                                <TableCell align='right' sx={{ color: 'text.secondary', py: 1.5 }}>{Math.round(item.cost).toLocaleString()} AMD</TableCell>
+                                                                <TableCell align='right' sx={{ color: 'text.secondary', fontSize: '0.8rem', py: 1.5 }}>{pct(item.cost)}</TableCell>
+                                                            </TableRow>
+                                                        ))}
+                                                    </React.Fragment>
+                                                );
+                                            })}
+                                        </TableBody>
+                                    </Table>
+                                );
+                            })()}
+                        </Box>
+                    )}
+
+                    {/* Materials tab */}
+                    {activeTab === 'materials' && (
+                        <Box sx={{ pt: 2, pb: 2 }}>
+                            {(detailLoading || matGroupsLoading) && <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}><CircularProgress size={28} /></Box>}
+                            {!detailLoading && !linkedEstimateName && (
+                                <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: 8, gap: 1.5, color: 'text.secondary' }}>
+                                    <CategoryOutlinedIcon sx={{ fontSize: 48, opacity: 0.2 }} />
+                                    <Typography sx={{ fontSize: '0.9rem' }}>Նախ կցեք նախահաշիվ «Ընդհանուր» ներդիրում</Typography>
+                                </Box>
+                            )}
+                            {linkedEstimateName && !matGroupsLoading && matGroups.length > 0 && (() => {
+                                const totalCost = matGroups.reduce((s, g) => s + g.totalCost, 0);
+                                const pct = (cost: number) => totalCost > 0 ? ((cost / totalCost) * 100).toFixed(2) + '%' : '0%';
+                                return (
+                                    <Table size='small' sx={{ '& .MuiTableCell-root': { borderColor: '#f0f0f0' } }}>
+                                        <TableHead><TableRow sx={{ backgroundColor: '#f9f9f9' }}>
+                                            <TableCell sx={{ fontWeight: 600, pl: 1.5 }}>{t('Name')}</TableCell>
+                                            <TableCell align='center' sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{t('Unit')}</TableCell>
+                                            <TableCell align='center' sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{t('Quantity')}</TableCell>
+                                            <TableCell align='right' sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>Ընդհանուր</TableCell>
+                                            <TableCell align='right' sx={{ fontWeight: 600, width: 60 }}>%</TableCell>
+                                        </TableRow></TableHead>
+                                        <TableBody>
+                                            {matGroups.map(group => {
+                                                const isOpen = !!matExpanded[group.materialItemId];
+                                                return (
+                                                    <React.Fragment key={group.materialItemId}>
+                                                        <TableRow onClick={() => setMatExpanded(p => ({ ...p, [group.materialItemId]: !p[group.materialItemId] }))} sx={{ cursor: 'pointer', backgroundColor: '#fafafa', '&:hover': { backgroundColor: '#f0f9fb' } }}>
+                                                            <TableCell sx={{ pl: 1, py: 1.5 }}>
+                                                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                                                    {isOpen ? <ExpandLessIcon fontSize='small' sx={{ color: 'text.secondary', fontSize: 18 }} /> : <ExpandMoreIcon fontSize='small' sx={{ color: 'text.secondary', fontSize: 18 }} />}
+                                                                    <Typography variant='body2' sx={{ fontWeight: 500 }}>
+                                                                        {group.materialFullCode && <Box component='span' sx={{ color: mainPrimaryColor, mr: 1 }}>{group.materialFullCode}</Box>}
+                                                                        {group.materialName}
+                                                                    </Typography>
+                                                                </Box>
+                                                            </TableCell>
+                                                            <TableCell align='center' sx={{ py: 1.5, color: 'text.secondary' }}>{group.unitSymbol}</TableCell>
+                                                            <TableCell align='center' sx={{ py: 1.5 }}>{group.totalQuantity.toLocaleString(undefined, { maximumFractionDigits: 3 })}</TableCell>
+                                                            <TableCell align='right' sx={{ py: 1.5, fontWeight: 500 }}>{Math.round(group.totalCost).toLocaleString()} AMD</TableCell>
+                                                            <TableCell align='right' sx={{ py: 1.5, color: 'text.secondary', fontSize: '0.8rem' }}>{pct(group.totalCost)}</TableCell>
+                                                        </TableRow>
+                                                        {isOpen && group.items.map((item, idx) => (
+                                                            <TableRow key={String(item._id)} sx={{ '&:hover': { backgroundColor: '#f5fdfe' } }}>
+                                                                <TableCell sx={{ pl: 5, py: 1.5 }}><Typography variant='body2' color='text.secondary'>{idx + 1}. {item.materialOfferItemName || item.materialCatalogName}</Typography></TableCell>
+                                                                <TableCell align='center' sx={{ color: 'text.secondary', py: 1.5 }}>{item.unitSymbol}</TableCell>
+                                                                <TableCell align='center' sx={{ color: 'text.secondary', py: 1.5 }}>{Number(item.quantity ?? 0).toLocaleString(undefined, { maximumFractionDigits: 3 })}</TableCell>
+                                                                <TableCell align='right' sx={{ color: 'text.secondary', py: 1.5 }}>{Math.round(item.cost).toLocaleString()} AMD</TableCell>
+                                                                <TableCell align='right' sx={{ color: 'text.secondary', fontSize: '0.8rem', py: 1.5 }}>{pct(item.cost)}</TableCell>
+                                                            </TableRow>
+                                                        ))}
+                                                    </React.Fragment>
+                                                );
+                                            })}
+                                        </TableBody>
+                                    </Table>
+                                );
+                            })()}
+                        </Box>
+                    )}
                 </TabContext>
-            <ChooseEstimationDialog
-                open={pickEstimateOpen}
-                onClose={() => setPickEstimateOpen(false)}
-                onSelect={async (est) => {
-                    setPickEstimateOpen(false);
-                    await Api.requestSession({ command: 'kutakayin/set_estimate', args: { id: selectedId, estimateId: est._id, estimateName: est.name } });
-                    setRecords(prev => prev.map(r => r._id === selectedId ? { ...r, estimateName: est.name } : r));
-                }}
-            />
+
+                <ChooseEstimationDialog
+                    open={pickEstimateOpen}
+                    onClose={() => setPickEstimateOpen(false)}
+                    onSelect={async (est) => {
+                        setPickEstimateOpen(false);
+                        setLaborGroups([]);
+                        setMatGroups([]);
+                        const result = await Api.requestSession<{ estimateName: string; rows: KutakayinRow[] }>({
+                            command: 'kutakayin/set_estimate',
+                            args: { id: selectedId, estimateId: est._id, estimateName: est.name },
+                        });
+                        setDetail(prev => prev
+                            ? { ...prev, estimateId: est._id, estimateName: est.name, rows: result?.rows ?? [] }
+                            : { _id: selectedId!, name: record?.name ?? '', estimateId: est._id, estimateName: est.name, rows: result?.rows ?? [], createdAt: '' }
+                        );
+                        setRecords(prev => prev.map(r => r._id === selectedId ? { ...r, estimateId: est._id, estimateName: est.name } : r));
+                    }}
+                />
             </PageContents>
         );
     }
