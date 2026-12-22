@@ -116,6 +116,7 @@ export * from "./rentayin/rentayin_save_profit_sim_overrides";
 export * from "./kutakayin/kutakayin_create";
 export * from "./kutakayin/kutakayin_fetch_all";
 export * from "./kutakayin/kutakayin_delete";
+export * from "./kutakayin/kutakayin_set_estimate";
 export * from "./karavarum/karavarum_create";
 export * from "./karavarum/karavarum_fetch_all";
 export * from "./karavarum/karavarum_delete";

@@ -21,10 +21,12 @@ import { PageButton } from '@/tsui/Buttons/PageButton';
 import { mainPrimaryColor } from '@/theme';
 import * as Api from '@/api';
 import KutakayinCreateDialog from './KutakayinCreateDialog';
+import ChooseEstimationDialog from '@/app/analysis/structural/ChooseEstimationDialog';
 
 interface KutakayinRecord {
     _id: string;
     name: string;
+    estimateName?: string;
     createdAt: string;
 }
 
@@ -37,6 +39,7 @@ export default function KutakayinPage() {
     const [records, setRecords] = useState<KutakayinRecord[]>([]);
     const [loading, setLoading] = useState(true);
     const [createOpen, setCreateOpen] = useState(false);
+    const [pickEstimateOpen, setPickEstimateOpen] = useState(false);
 
     useEffect(() => {
         Api.requestSession<KutakayinRecord[]>({ command: 'kutakayin/fetch_all' })
@@ -88,7 +91,7 @@ export default function KutakayinPage() {
                     <Box sx={{ pt: 3 }}>
                         {activeTab === 'general' && (
                             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                                <Box onClick={() => {}} sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 0.5, width: 118, height: 96, px: 1, py: 1, bgcolor: '#fff', borderRadius: 3, boxShadow: '0 2px 8px rgba(0,0,0,0.08)', cursor: 'pointer', transition: 'box-shadow 0.2s, transform 0.15s, background-color 0.15s', '&:hover': { boxShadow: '0 4px 16px rgba(0,0,0,0.13)', transform: 'translateY(-2px)', bgcolor: 'rgba(0,163,180,0.06)' }, '&:hover svg': { opacity: '1 !important' } }}>
+                                <Box onClick={() => setPickEstimateOpen(true)} sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 0.5, width: 118, height: 96, px: 1, py: 1, bgcolor: '#fff', borderRadius: 3, boxShadow: '0 2px 8px rgba(0,0,0,0.08)', cursor: 'pointer', transition: 'box-shadow 0.2s, transform 0.15s, background-color 0.15s', '&:hover': { boxShadow: '0 4px 16px rgba(0,0,0,0.13)', transform: 'translateY(-2px)', bgcolor: 'rgba(0,163,180,0.06)' }, '&:hover svg': { opacity: '1 !important' } }}>
                                     <RequestQuoteOutlinedIcon sx={{ fontSize: 24, color: mainPrimaryColor, opacity: 0.55 }} />
                                     <Typography sx={{ fontSize: '0.68rem', fontWeight: 600, color: '#1a1a1a', textAlign: 'center', lineHeight: 1.25 }}>Կցել նախահաշիվ</Typography>
                                 </Box>
@@ -112,6 +115,15 @@ export default function KutakayinPage() {
                         )}
                     </Box>
                 </TabContext>
+            <ChooseEstimationDialog
+                open={pickEstimateOpen}
+                onClose={() => setPickEstimateOpen(false)}
+                onSelect={async (est) => {
+                    setPickEstimateOpen(false);
+                    await Api.requestSession({ command: 'kutakayin/set_estimate', args: { id: selectedId, estimateId: est._id, estimateName: est.name } });
+                    setRecords(prev => prev.map(r => r._id === selectedId ? { ...r, estimateName: est.name } : r));
+                }}
+            />
             </PageContents>
         );
     }

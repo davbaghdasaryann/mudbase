@@ -4,6 +4,8 @@ export interface EntityKutakayin {
     _id?: ObjectId;
     accountId?: ObjectId;
     name: string;
+    estimateId?: ObjectId;
+    estimateName?: string;
     deleted?: boolean;
     createdAt?: Date;
     updatedAt?: Date;
