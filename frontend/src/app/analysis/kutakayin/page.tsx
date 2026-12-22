@@ -90,6 +90,7 @@ export default function KutakayinPage() {
                     </Box>
                     <Box sx={{ pt: 3 }}>
                         {activeTab === 'general' && (
+                            <>
                             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
                                 <Box onClick={() => setPickEstimateOpen(true)} sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 0.5, width: 118, height: 96, px: 1, py: 1, bgcolor: '#fff', borderRadius: 3, boxShadow: '0 2px 8px rgba(0,0,0,0.08)', cursor: 'pointer', transition: 'box-shadow 0.2s, transform 0.15s, background-color 0.15s', '&:hover': { boxShadow: '0 4px 16px rgba(0,0,0,0.13)', transform: 'translateY(-2px)', bgcolor: 'rgba(0,163,180,0.06)' }, '&:hover svg': { opacity: '1 !important' } }}>
                                     <RequestQuoteOutlinedIcon sx={{ fontSize: 24, color: mainPrimaryColor, opacity: 0.55 }} />
@@ -112,6 +113,16 @@ export default function KutakayinPage() {
                                     <Typography sx={{ fontSize: '0.68rem', fontWeight: 600, color: '#1a1a1a', textAlign: 'center', lineHeight: 1.25 }}>Վերադիր ծախսեր</Typography>
                                 </Box>
                             </Box>
+                            {record?.estimateName && (
+                                <Box sx={{ mt: 2, display: 'flex', alignItems: 'center', gap: 1, px: 2, py: 1.2, bgcolor: '#f0fbfc', borderRadius: 2, border: '1px solid #c8eef2', maxWidth: 480 }}>
+                                    <RequestQuoteOutlinedIcon sx={{ fontSize: 18, color: mainPrimaryColor, flexShrink: 0 }} />
+                                    <Box sx={{ minWidth: 0 }}>
+                                        <Typography sx={{ fontSize: '0.68rem', color: '#6b7280', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Նախահաշիվ</Typography>
+                                        <Typography sx={{ fontSize: '0.88rem', fontWeight: 600, color: '#1a1a1a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{record.estimateName}</Typography>
+                                    </Box>
+                                </Box>
+                            )}
+                            </>
                         )}
                     </Box>
                 </TabContext>
