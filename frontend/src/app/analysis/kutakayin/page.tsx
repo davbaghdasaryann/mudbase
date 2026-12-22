@@ -2,10 +2,15 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Box, Typography, IconButton, Tooltip, CircularProgress } from '@mui/material';
+import { Box, Typography, IconButton, Tooltip, CircularProgress, Tab } from '@mui/material';
+import { TabContext, TabList } from '@mui/lab';
 import StackedLineChartIcon from '@mui/icons-material/StackedLineChart';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
+import TableChartOutlinedIcon from '@mui/icons-material/TableChartOutlined';
+import EngineeringIcon from '@mui/icons-material/Engineering';
+import CategoryOutlinedIcon from '@mui/icons-material/CategoryOutlined';
 import { useTranslation } from 'react-i18next';
 import PageContents from '@/components/PageContents';
 import { PageButton } from '@/tsui/Buttons/PageButton';
@@ -52,6 +57,13 @@ export default function KutakayinPage() {
     // Detail view
     if (selectedId) {
         const record = records.find(r => r._id === selectedId);
+        const tabParam = searchParams.get('tab');
+        const activeTab = tabParam && ['general', 'table', 'works', 'materials'].includes(tabParam) ? tabParam : 'general';
+        const handleTabChange = (_: any, v: string) => {
+            const p = new URLSearchParams(searchParams.toString());
+            p.set('tab', v);
+            router.replace(`?${p.toString()}`, { scroll: false });
+        };
         return (
             <PageContents title={record?.name ?? t('Kutakayin')}>
                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 2, gap: 1 }}>
@@ -60,7 +72,19 @@ export default function KutakayinPage() {
                     </IconButton>
                     <Typography variant='h6' sx={{ fontWeight: 600 }}>{record?.name}</Typography>
                 </Box>
-                {/* Tabs and content will be added here */}
+                <TabContext value={activeTab}>
+                    <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                        <TabList onChange={handleTabChange} sx={{ '& .MuiTabs-indicator': { backgroundColor: mainPrimaryColor }, '& .MuiTab-root.Mui-selected': { color: mainPrimaryColor } }}>
+                            <Tab label={<Box component='span' sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}><ReceiptLongOutlinedIcon sx={{ fontSize: 18 }} />Ընդհանուր</Box>} value='general' />
+                            <Tab label={<Box component='span' sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}><TableChartOutlinedIcon sx={{ fontSize: 18 }} />{t('Analysis')}</Box>} value='table' />
+                            <Tab label={<Box component='span' sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}><EngineeringIcon sx={{ fontSize: 18 }} />Աշխատանքներ</Box>} value='works' />
+                            <Tab label={<Box component='span' sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}><CategoryOutlinedIcon sx={{ fontSize: 18 }} />Նյութեր</Box>} value='materials' />
+                        </TabList>
+                    </Box>
+                    <Box sx={{ pt: 3 }}>
+                        {/* Tab content will be implemented */}
+                    </Box>
+                </TabContext>
             </PageContents>
         );
     }
