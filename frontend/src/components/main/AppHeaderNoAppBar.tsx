@@ -49,11 +49,12 @@ export default function AppHeaderNoAppBar(props: PageContentsProps) {
 
     // Map pathnames to icons (matching navigation)
     const getPageIcon = () => {
-        if (pathname === '/analysis/structural') return <AccountTreeIcon sx={{ height: 30, width: 30, color: '#00ABBE' }} />;
-        if (pathname === '/analysis/comparative') return <CompareArrowsIcon sx={{ height: 30, width: 30, color: '#00ABBE' }} />;
-        if (pathname === '/analysis/chronological') return <TimelineIcon sx={{ height: 30, width: 30, color: '#00ABBE' }} />;
-        if (pathname === '/analysis/rentayin') return <ReceiptLongOutlinedIcon sx={{ height: 30, width: 30, color: '#00ABBE' }} />;
-        if (pathname === '/analysis/kutakayin') return <FunctionsIcon sx={{ height: 30, width: 30, color: '#00ABBE' }} />;
+        const p = pathname?.replace(/\/$/, '') ?? '';
+        if (p === '/analysis/structural') return <AccountTreeIcon sx={{ height: 30, width: 30, color: '#00ABBE' }} />;
+        if (p === '/analysis/comparative') return <CompareArrowsIcon sx={{ height: 30, width: 30, color: '#00ABBE' }} />;
+        if (p === '/analysis/chronological') return <TimelineIcon sx={{ height: 30, width: 30, color: '#00ABBE' }} />;
+        if (p === '/analysis/rentayin') return <ReceiptLongOutlinedIcon sx={{ height: 30, width: 30, color: '#00ABBE' }} />;
+        if (p === '/analysis/kutakayin') return <FunctionsIcon sx={{ height: 30, width: 30, color: '#00ABBE' }} />;
 
         const currentPath = pathname?.split('/')[1]; // Get first segment after /
 
@@ -95,8 +96,8 @@ export default function AppHeaderNoAppBar(props: PageContentsProps) {
             case 'shop':
                 return <StorefrontOutlinedIcon sx={{ height: 30, width: 30, color: '#00ABBE' }} />;
             case 'settings':
-                if (pathname === '/settings/packages') return <Inventory2OutlinedIcon sx={{ height: 30, width: 30, color: '#00ABBE' }} />;
-                if (pathname === '/settings/payments') return <PaymentsOutlinedIcon sx={{ height: 30, width: 30, color: '#00ABBE' }} />;
+                if (p === '/settings/packages') return <Inventory2OutlinedIcon sx={{ height: 30, width: 30, color: '#00ABBE' }} />;
+                if (p === '/settings/payments') return <PaymentsOutlinedIcon sx={{ height: 30, width: 30, color: '#00ABBE' }} />;
                 return <SettingsOutlinedIcon sx={{ height: 30, width: 30, color: '#00ABBE' }} />;
             default:
                 return null;
