@@ -52,6 +52,8 @@ interface KutakayinRecord {
     name: string;
     estimateId?: string;
     estimateName?: string;
+    estimateIds?: string[];
+    estimateNames?: string[];
     rows?: KutakayinRow[];
     createdAt: string;
 }
@@ -181,7 +183,9 @@ export default function KutakayinPage() {
     // Detail view
     if (selectedId) {
         const record = records.find(r => r._id === selectedId) ?? detail ?? null;
-        const linkedEstimateName = record?.estimateName ?? detail?.estimateName;
+        const linkedEstimateNames = detail?.estimateNames ?? (detail?.estimateName ? [detail.estimateName] : null)
+            ?? record?.estimateNames ?? (record?.estimateName ? [record.estimateName] : null);
+        const linkedEstimateName = linkedEstimateNames ? linkedEstimateNames.join(', ') : undefined;
         const rows = detail?.rows ?? [];
 
         return (
@@ -473,19 +477,23 @@ export default function KutakayinPage() {
                 <ChooseEstimationDialog
                     open={pickEstimateOpen}
                     onClose={() => setPickEstimateOpen(false)}
-                    onSelect={async (est) => {
+                    multiSelect
+                    onSelectMultiple={async (ests) => {
                         setPickEstimateOpen(false);
                         setLaborGroups([]);
                         setMatGroups([]);
-                        const result = await Api.requestSession<{ estimateName: string; rows: KutakayinRow[] }>({
+                        const estimateIds = ests.map(e => e._id);
+                        const estimateNames = ests.map(e => e.name);
+                        const result = await Api.requestSession<{ estimateNames: string[]; rows: KutakayinRow[] }>({
                             command: 'kutakayin/set_estimate',
-                            args: { id: selectedId, estimateId: est._id, estimateName: est.name },
+                            args: { id: selectedId },
+                            values: { estimateIds, estimateNames },
                         });
                         setDetail(prev => prev
-                            ? { ...prev, estimateId: est._id, estimateName: est.name, rows: result?.rows ?? [] }
-                            : { _id: selectedId!, name: record?.name ?? '', estimateId: est._id, estimateName: est.name, rows: result?.rows ?? [], createdAt: '' }
+                            ? { ...prev, estimateIds, estimateNames, estimateId: estimateIds[0], estimateName: estimateNames[0], rows: result?.rows ?? [] }
+                            : { _id: selectedId!, name: record?.name ?? '', estimateIds, estimateNames, estimateId: estimateIds[0], estimateName: estimateNames[0], rows: result?.rows ?? [], createdAt: '' }
                         );
-                        setRecords(prev => prev.map(r => r._id === selectedId ? { ...r, estimateId: est._id, estimateName: est.name } : r));
+                        setRecords(prev => prev.map(r => r._id === selectedId ? { ...r, estimateIds, estimateNames, estimateId: estimateIds[0], estimateName: estimateNames[0] } : r));
                     }}
                 />
             </PageContents>
