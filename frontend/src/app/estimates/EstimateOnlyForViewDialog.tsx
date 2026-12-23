@@ -1,7 +1,7 @@
 'use client';
 import React, { useState } from 'react';
 
-import { Box, Dialog, DialogContent, DialogTitle, IconButton, Tab, Tabs, Typography } from '@mui/material';
+import { Box, Dialog, DialogContent, DialogTitle, IconButton, Tab, Tabs, Tooltip, Typography } from '@mui/material';
 
 import CloseIcon from '@mui/icons-material/Close';
 import PrintIcon from '@mui/icons-material/Print';
@@ -87,7 +87,20 @@ export default function EstimateOnlyForViewDialog(props: Props) {
             }}
         >
             <DialogTitle sx={{m: 0, pt: 1, pb: 0}} id='customized-dialog-title'>
-                {props.estimateTitle}
+                <Tooltip title={props.estimateTitle} placement='bottom' enterDelay={500}>
+                    <Typography component='span' sx={{
+                        display: '-webkit-box',
+                        WebkitLineClamp: { xs: 2, sm: 10 },
+                        WebkitBoxOrient: 'vertical',
+                        overflow: 'hidden',
+                        fontSize: 'inherit',
+                        fontWeight: 'inherit',
+                        lineHeight: 'inherit',
+                        cursor: 'default',
+                    }}>
+                        {props.estimateTitle}
+                    </Typography>
+                </Tooltip>
             </DialogTitle>
 
             <IconButton

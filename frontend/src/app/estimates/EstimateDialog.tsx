@@ -374,7 +374,20 @@ export default function EstimatePageDialog(props: EstimatePageDialogProps) {
             }}
         >
             <DialogTitle sx={{ m: 0, pt: 1, pb: 0 }} id='customized-dialog-title'>
-                {props.estimateTitle}
+                <Tooltip title={props.estimateTitle} placement='bottom' enterDelay={500}>
+                    <Typography component='span' sx={{
+                        display: '-webkit-box',
+                        WebkitLineClamp: { xs: 2, sm: 10 },
+                        WebkitBoxOrient: 'vertical',
+                        overflow: 'hidden',
+                        fontSize: 'inherit',
+                        fontWeight: 'inherit',
+                        lineHeight: 'inherit',
+                        cursor: 'default',
+                    }}>
+                        {props.estimateTitle}
+                    </Typography>
+                </Tooltip>
             </DialogTitle>
 
             {props.showBackButton && (
