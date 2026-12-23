@@ -199,12 +199,12 @@ export default function EstimateOnlyForViewDialog(props: Props) {
                         border: '1px solid #00ABBE',
                         borderTop: 0,
                         borderRadius: '0 4px 4px 4px',
-                        height: 130,
+                        height: { xs: 'auto', xl: 130 },
                         overflow: 'visible',
                     }}>
                         <Box sx={{
                             display: 'flex',
-                            gap: { xs: 1.5, md: 2, lg: 2.5 },
+                            gap: { xs: 1.5, md: 2, xl: 2.5 },
                             justifyContent: 'center',
                             alignItems: 'center',
                             height: '100%',
@@ -227,8 +227,8 @@ export default function EstimateOnlyForViewDialog(props: Props) {
                                         backgroundColor: 'transparent',
                                         borderRadius: 2,
                                         cursor: 'pointer',
-                                        width: { xs: 44, md: 50, lg: 115 },
-                                        minHeight: { xs: 44, md: 50, lg: 85 },
+                                        width: { xs: 44, md: 50, xl: 115 },
+                                        minHeight: { xs: 44, md: 50, xl: 85 },
                                         boxShadow: '0 4px 6px rgba(0, 0, 0, 0.15), 2px 0 4px rgba(0, 0, 0, 0.05), -2px 0 4px rgba(0, 0, 0, 0.05)',
                                         transition: 'all 0.2s',
                                         '&:hover': {
@@ -240,7 +240,7 @@ export default function EstimateOnlyForViewDialog(props: Props) {
                                     <Box sx={{ mb: 0.25, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                                         <ImgElement src={item.icon} sx={{ height: 22 }} />
                                     </Box>
-                                    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0 }}>
+                                    <Box sx={{ display: { xs: 'none', xl: 'flex' }, flexDirection: 'column', alignItems: 'center', gap: 0 }}>
                                         <Typography variant="caption" align="center" sx={{ fontWeight: 500, fontSize: '0.65rem', lineHeight: 1.2 }}>
                                             {t(item.category)}
                                         </Typography>
@@ -269,8 +269,8 @@ export default function EstimateOnlyForViewDialog(props: Props) {
                                         backgroundColor: 'transparent',
                                         borderRadius: 2,
                                         cursor: 'not-allowed',
-                                        width: { xs: 44, md: 50, lg: 115 },
-                                        minHeight: { xs: 44, md: 50, lg: 85 },
+                                        width: { xs: 44, md: 50, xl: 115 },
+                                        minHeight: { xs: 44, md: 50, xl: 85 },
                                         boxShadow: '0 4px 6px rgba(0, 0, 0, 0.15), 2px 0 4px rgba(0, 0, 0, 0.05), -2px 0 4px rgba(0, 0, 0, 0.05)',
                                         opacity: 0.4,
                                         pointerEvents: 'none',
@@ -279,7 +279,7 @@ export default function EstimateOnlyForViewDialog(props: Props) {
                                     <Box sx={{ mb: 0.25, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                                         <ImgElement src={item.icon} sx={{ height: 22 }} />
                                     </Box>
-                                    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0 }}>
+                                    <Box sx={{ display: { xs: 'none', xl: 'flex' }, flexDirection: 'column', alignItems: 'center', gap: 0 }}>
                                         <Typography variant="caption" align="center" sx={{ fontWeight: 500, fontSize: '0.65rem', lineHeight: 1.2 }}>
                                             {t(item.category)}
                                         </Typography>

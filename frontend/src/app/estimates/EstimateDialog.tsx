@@ -529,13 +529,13 @@ export default function EstimatePageDialog(props: EstimatePageDialogProps) {
                         border: '1px solid #00ABBE',
                         borderTop: 0,
                         borderRadius: '0 4px 4px 4px',
-                        height: 130,
+                        height: { xs: 'auto', xl: 130 },
                         overflow: 'visible',
                     }}>
                         <Box data-toolbar="true" sx={{
                             display: 'flex',
                             gap: 1.5,
-                            flexWrap: { xs: 'wrap', lg: 'nowrap' },
+                            flexWrap: { xs: 'wrap', xl: 'nowrap' },
                             justifyContent: 'center',
                             alignItems: 'center',
                             height: '100%',
@@ -584,14 +584,14 @@ export default function EstimatePageDialog(props: EstimatePageDialogProps) {
                                                     boxShadow: '0 6px 10px rgba(0, 0, 0, 0.2), 3px 0 6px rgba(0, 0, 0, 0.08), -3px 0 6px rgba(0, 0, 0, 0.08)',
                                                     transform: 'translateY(-2px)',
                                                 },
-                                                width: { xs: 44, md: 50, lg: 115 },
-                                                minHeight: { xs: 44, md: 50, lg: 85 },
+                                                width: { xs: 44, md: 50, xl: 115 },
+                                                minHeight: { xs: 44, md: 50, xl: 85 },
                                             }}
                                         >
-                                            <Box sx={{ height: 28, mb: { xs: 0, lg: 0.5 }, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                            <Box sx={{ height: 28, mb: { xs: 0, xl: 0.5 }, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                                                 {'iconNode' in tool ? tool.iconNode : <ImgElement src={tool.icon} sx={{ height: 22 }} />}
                                             </Box>
-                                            <Typography variant="caption" align="center" sx={{ fontWeight: 500, fontSize: '11px', minHeight: '36px', display: { xs: 'none', lg: 'flex' }, alignItems: 'flex-start', justifyContent: 'center' }}>
+                                            <Typography variant="caption" align="center" sx={{ fontWeight: 500, fontSize: '11px', minHeight: '36px', display: { xs: 'none', xl: 'flex' }, alignItems: 'flex-start', justifyContent: 'center' }}>
                                                 {t(tool.labelKey)}
                                             </Typography>
                                         </Box>
@@ -639,14 +639,14 @@ export default function EstimatePageDialog(props: EstimatePageDialogProps) {
                                                 boxShadow: '0 6px 10px rgba(0, 0, 0, 0.2), 3px 0 6px rgba(0, 0, 0, 0.08), -3px 0 6px rgba(0, 0, 0, 0.08)',
                                                 transform: 'translateY(-2px)',
                                             },
-                                            width: { xs: 44, md: 50, lg: 115 },
-                                            minHeight: { xs: 44, md: 50, lg: 85 },
+                                            width: { xs: 44, md: 50, xl: 115 },
+                                            minHeight: { xs: 44, md: 50, xl: 85 },
                                         }}
                                     >
-                                        <Box sx={{ height: 28, mb: { xs: 0, lg: 0.5 }, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                        <Box sx={{ height: 28, mb: { xs: 0, xl: 0.5 }, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                                             {'iconPath' in tool && tool.iconPath ? <ImgElement src={tool.iconPath} sx={{ height: 22 }} /> : 'iconNode' in tool ? tool.iconNode : null}
                                         </Box>
-                                        <Typography variant="caption" align="center" sx={{ fontWeight: 500, fontSize: '0.65rem', minHeight: '36px', display: { xs: 'none', lg: 'flex' }, alignItems: 'flex-start', justifyContent: 'center' }}>
+                                        <Typography variant="caption" align="center" sx={{ fontWeight: 500, fontSize: '0.65rem', minHeight: '36px', display: { xs: 'none', xl: 'flex' }, alignItems: 'flex-start', justifyContent: 'center' }}>
                                             {t(tool.labelKey)}
                                         </Typography>
                                     </Box>
