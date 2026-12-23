@@ -784,7 +784,7 @@ export default function EstimateOnlyForViewThreeLevelAccordion(props: Props) {
                                                 },
                                                 disableColumnMenu: true
                                             },
-                                            { field: 'itemChangableName', headerName: t('Labor'), headerAlign: 'left', flex: 0.5, disableColumnMenu: true, cellClassName: 'multilineCell', },
+                                            { field: 'itemChangableName', headerName: t('Labor'), headerAlign: 'left', flex: 0.5, minWidth: 200, disableColumnMenu: true, cellClassName: 'multilineCell', },
                                             { field: 'itemMeasurementUnitLabel', headerName: t('Unit'), headerAlign: 'center', align: 'center', flex: 0.2, disableColumnMenu: true },
                                             // { field: 'quantity', headerName: 'Quantity', headerAlign: 'left', width: 120, editable: true, cellClassName: 'editableCell' },
                                             { field: 'quantity', headerName: t('Quantity'), headerAlign: 'center', align: 'center', flex: 0.2, editable: (session?.user && permissionsSet?.has?.('EST_EDT_LBR_QTY') && !props.viewOnly), cellClassName: (session?.user && permissionsSet?.has?.('EST_EDT_LBR_QTY') && !props.viewOnly) ? 'editableCell' : '', disableColumnMenu: true, valueFormatter: (value) => formatCurrency(value) },
@@ -1031,7 +1031,7 @@ export default function EstimateOnlyForViewThreeLevelAccordion(props: Props) {
                                                                     },
                                                                     disableColumnMenu: true
                                                                 },
-                                                                { field: 'itemChangableName', headerName: t('Labor'), headerAlign: 'left', flex: 0.7, disableColumnMenu: true, cellClassName: 'multilineCell', },
+                                                                { field: 'itemChangableName', headerName: t('Labor'), headerAlign: 'left', flex: 0.7, minWidth: 200, disableColumnMenu: true, cellClassName: 'multilineCell', },
                                                                 { field: 'itemMeasurementUnitLabel', headerName: t('Unit'), headerAlign: 'center', align: 'center', flex: 0.15, disableColumnMenu: true },
                                                                 // { field: 'quantity', headerName: 'Quantity', headerAlign: 'left', width: 120, editable: true, cellClassName: 'editableCell', },
                                                                 { field: 'quantity', headerName: t('Quantity'), headerAlign: 'center', align: 'center', flex: 0.2, editable: (session?.user && permissionsSet?.has?.('EST_EDT_LBR_QTY') && props.viewOnly), cellClassName: (session?.user && permissionsSet?.has?.('EST_EDT_LBR_QTY') && !props.viewOnly) ? 'editableCell' : '', disableColumnMenu: true, valueFormatter: (value) => formatCurrency(value) },
