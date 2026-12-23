@@ -6,6 +6,7 @@ registerApiSession('kutakayin/fetch_all', async (req, res, session) => {
     const records = await Db.getKutakayinsCollection()
         .find({ accountId: session.mongoAccountId, deleted: { $ne: true } })
         .sort({ createdAt: -1 })
+        .project({ rows: 0 })
         .toArray();
     respondJsonData(res, records);
 });

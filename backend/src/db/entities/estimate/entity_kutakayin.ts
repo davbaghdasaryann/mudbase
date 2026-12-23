@@ -1,4 +1,5 @@
 import { Collection, ObjectId } from 'mongodb';
+import { RentayinRow } from './entity_rentayin';
 
 export interface EntityKutakayin {
     _id?: ObjectId;
@@ -6,6 +7,7 @@ export interface EntityKutakayin {
     name: string;
     estimateId?: ObjectId;
     estimateName?: string;
+    rows?: RentayinRow[];
     deleted?: boolean;
     createdAt?: Date;
     updatedAt?: Date;

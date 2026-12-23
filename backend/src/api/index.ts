@@ -120,6 +120,7 @@ export * from "./kutakayin/kutakayin_fetch_rows";
 export * from "./kutakayin/kutakayin_delete";
 export * from "./kutakayin/kutakayin_rename";
 export * from "./kutakayin/kutakayin_set_estimate";
+export * from "./kutakayin/kutakayin_move_row";
 export * from "./karavarum/karavarum_create";
 export * from "./karavarum/karavarum_fetch_all";
 export * from "./karavarum/karavarum_delete";

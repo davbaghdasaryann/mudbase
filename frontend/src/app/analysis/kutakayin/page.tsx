@@ -2,8 +2,9 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Box, Typography, IconButton, Tooltip, CircularProgress, Tab, Table, TableHead, TableBody, TableRow, TableCell, TextField } from '@mui/material';
+import { Box, Typography, IconButton, Tooltip, CircularProgress, Tab, Table, TableHead, TableBody, TableRow, TableCell, TextField, Popover, Autocomplete, Button } from '@mui/material';
 import { TabContext, TabList } from '@mui/lab';
+import DriveFileMoveOutlinedIcon from '@mui/icons-material/DriveFileMoveOutlined';
 import FunctionsIcon from '@mui/icons-material/Functions';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
@@ -84,6 +85,10 @@ export default function KutakayinPage() {
     const [matExpanded, setMatExpanded] = useState<Record<string, boolean>>({});
     const [renamingId, setRenamingId] = useState<string | null>(null);
     const [renameValue, setRenameValue] = useState('');
+    const [moveAnchor, setMoveAnchor] = useState<HTMLElement | null>(null);
+    const [movingRow, setMovingRow] = useState<KutakayinRow | null>(null);
+    const [moveSection, setMoveSection] = useState('');
+    const [moveSubsection, setMoveSubsection] = useState('');
 
     useEffect(() => {
         Api.requestSession<KutakayinRecord[]>({ command: 'kutakayin/fetch_all' })
@@ -170,6 +175,32 @@ export default function KutakayinPage() {
             setRecords(prev => prev.map(r => r._id === id ? { ...r, name } : r));
         }
         setRenamingId(null);
+    };
+
+    const openMovePopover = (row: KutakayinRow, el: HTMLElement) => {
+        setMovingRow(row);
+        setMoveSection(row.sectionName ?? '');
+        setMoveSubsection(row.subsectionName ?? '');
+        setMoveAnchor(el);
+    };
+
+    const commitMove = async () => {
+        if (!movingRow || !selectedId) return;
+        await Api.requestSession({
+            command: 'kutakayin/move_row',
+            args: { id: selectedId, estimateRowId: movingRow.estimateRowId ?? movingRow.laborItemId },
+            values: { sectionName: moveSection.trim(), subsectionName: moveSubsection.trim() },
+        });
+        setDetail(prev => prev ? {
+            ...prev,
+            rows: prev.rows?.map(r =>
+                (r.estimateRowId ?? r.laborItemId) === (movingRow.estimateRowId ?? movingRow.laborItemId)
+                    ? { ...r, sectionName: moveSection.trim(), subsectionName: moveSubsection.trim() }
+                    : r
+            ),
+        } : prev);
+        setMoveAnchor(null);
+        setMovingRow(null);
     };
 
     const handleTabChange = (_: any, v: string) => {
@@ -324,7 +355,15 @@ export default function KutakayinPage() {
                                                                                     onMouseEnter={e => { (e.currentTarget as HTMLTableRowElement).style.backgroundColor = '#f8fdfe'; }}
                                                                                     onMouseLeave={e => { (e.currentTarget as HTMLTableRowElement).style.backgroundColor = '#fff'; }}
                                                                                 >
-                                                                                    <td style={tdStyle({ textAlign: 'center', color: '#bbb', fontSize: '0.74rem' })}>{rowCounter}</td>
+                                                                                    <td style={tdStyle({ textAlign: 'center', color: '#bbb', fontSize: '0.74rem', padding: '4px 2px' })}>
+                                                                                        <span style={{ display: 'block' }}>{rowCounter}</span>
+                                                                                        <Tooltip title='Տեղափոխել' placement='right'>
+                                                                                            <span style={{ cursor: 'pointer', color: '#c4c9d4', display: 'inline-flex' }}
+                                                                                                onClick={e => { e.stopPropagation(); openMovePopover(row, e.currentTarget as HTMLElement); }}>
+                                                                                                <DriveFileMoveOutlinedIcon style={{ fontSize: 14 }} />
+                                                                                            </span>
+                                                                                        </Tooltip>
+                                                                                    </td>
                                                                                     <td style={tdStyle({ whiteSpace: 'normal' })}><span style={{ fontSize: '0.82rem', fontWeight: 500, color: '#111' }}>{row.laborOfferItemName}</span></td>
                                                                                     <td style={tdStyle({ textAlign: 'center', color: '#888', fontSize: '0.78rem' })}>{row.unitSymbol}</td>
                                                                                     <td style={tdStyle({ textAlign: 'center', color: '#777', borderLeft: GSEP })}>{row.quantity.toLocaleString()}</td>
@@ -470,6 +509,35 @@ export default function KutakayinPage() {
                     )}
                 </TabContext>
 
+
+                {/* Move row popover */}
+                <Popover
+                    open={Boolean(moveAnchor)}
+                    anchorEl={moveAnchor}
+                    onClose={() => { setMoveAnchor(null); setMovingRow(null); }}
+                    anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+                    transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+                    PaperProps={{ sx: { p: 2, borderRadius: 2, boxShadow: '0 4px 20px rgba(0,0,0,0.12)', minWidth: 280 } }}
+                >
+                    <Typography sx={{ fontWeight: 600, fontSize: '0.85rem', mb: 1.5, color: '#374151' }}>Տեղափոխել</Typography>
+                    <Autocomplete
+                        freeSolo
+                        options={[...new Set(rows.map((r: KutakayinRow) => r.sectionName).filter(Boolean))]}
+                        value={moveSection}
+                        onInputChange={(_, v) => setMoveSection(v)}
+                        renderInput={(params) => <TextField {...params} size='small' label='Բաժին' sx={{ mb: 1.5 }} />}
+                        size='small'
+                    />
+                    <Autocomplete
+                        freeSolo
+                        options={[...new Set(rows.filter((r: KutakayinRow) => !moveSection || r.sectionName === moveSection).map((r: KutakayinRow) => r.subsectionName).filter(Boolean))]}
+                        value={moveSubsection}
+                        onInputChange={(_, v) => setMoveSubsection(v)}
+                        renderInput={(params) => <TextField {...params} size='small' label='Ենթաբաժին' sx={{ mb: 2 }} />}
+                        size='small'
+                    />
+                    <Button onClick={commitMove} variant='contained' size='small' sx={{ bgcolor: mainPrimaryColor, '&:hover': { bgcolor: '#00818f' } }}>OK</Button>
+                </Popover>
                 <ChooseEstimationDialog
                     open={pickEstimateOpen}
                     onClose={() => setPickEstimateOpen(false)}
