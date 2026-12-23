@@ -1165,17 +1165,18 @@ const EstimateThreeLevelNestedAccordion = forwardRef<EstimateThreeLevelNestedAcc
                 {sections.map((item) => (
                     <EstimateRootAccordion key={item._id} expanded={expandedAccordions.includes(item._id)} onChange={handleAccordionChange(item._id, 2)}>
                         <EstimateRootAccordionSummary expandIcon={<ExpandMoreIcon />}>
-                            <Stack direction='row' width='100%' alignItems='center'>
+                            <Stack direction='row' width='100%' alignItems='center' flexWrap={{ xs: 'wrap', sm: 'nowrap' }}>
+                                <Box sx={{ display: 'flex', alignItems: 'center', flex: { xs: '1 0 calc(100% - 36px)', sm: '1 1 auto' }, minWidth: 0 }}>
                                 <SvgIcon viewBox="0 0 24 24" sx={{ fontSize: 18, mr: 1 }}>
                                     <rect x="3" y="2" width="18" height="18" rx="3" fill="none" stroke="currentColor" strokeWidth="1.5"/>
                                     <line x1="7" y1="8" x2="17" y2="8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" opacity="0.6"/>
                                     <line x1="7" y1="12" x2="13" y2="12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" opacity="0.6"/>
                                     <path fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" d="M10 20v3l2-2 2 2v-3"/>
                                 </SvgIcon>
-                                <Typography>{item.label}</Typography>
+                                <Typography noWrap>{item.label}</Typography>
+                                </Box>
 
-                                <Box flex={2}>&nbsp;</Box>
-
+                                <Box sx={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
                                 <Tooltip title={t('Total Cost')} arrow placement='top'>
                                     <Typography sx={{ whiteSpace: 'nowrap', fontWeight: 'bold' }}>{formatCurrencyRoundedSymbol(item.totalCost)}</Typography>
                                 </Tooltip>
@@ -1242,6 +1243,7 @@ const EstimateThreeLevelNestedAccordion = forwardRef<EstimateThreeLevelNestedAcc
                                         </IconButton>
                                     </>
                                 )}
+                                </Box>
                             </Stack>
                         </EstimateRootAccordionSummary>
 
@@ -1655,7 +1657,8 @@ const EstimateThreeLevelNestedAccordion = forwardRef<EstimateThreeLevelNestedAcc
                                                     }}
                                                     expandIcon={<ExpandMoreIcon />}
                                                 >
-                                                    <Stack direction='row' width='100%' alignItems='center'>
+                                                    <Stack direction='row' width='100%' alignItems='center' flexWrap={{ xs: 'wrap', sm: 'nowrap' }}>
+                                                        <Box sx={{ display: 'flex', alignItems: 'center', flex: { xs: '1 0 calc(100% - 36px)', sm: '1 1 auto' }, minWidth: 0 }}>
                                                         <SvgIcon viewBox="0 0 24 24" sx={{ fontSize: 18, mr: 1 }}>
                                                             {/* Book outline with rounded corners */}
                                                             <rect x="3" y="2" width="18" height="18" rx="3" fill="none" stroke="currentColor" strokeWidth="1.5"/>
@@ -1665,8 +1668,9 @@ const EstimateThreeLevelNestedAccordion = forwardRef<EstimateThreeLevelNestedAcc
                                                             {/* Bookmark ribbon at bottom center */}
                                                             <path fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" d="M10 20v3l2-2 2 2v-3"/>
                                                         </SvgIcon>
-                                                        <Typography>{child.label}</Typography>
-                                                        <Box flex={2}>&nbsp;</Box>
+                                                        <Typography noWrap>{child.label}</Typography>
+                                                        </Box>
+                                                        <Box sx={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
                                                         <Tooltip title={t('Total Cost')} arrow placement='top'>
                                                             <Typography sx={{ whiteSpace: 'nowrap', fontWeight: 'bold' }}>{formatCurrencyRoundedSymbol(child.totalCost)}</Typography>
                                                         </Tooltip>
@@ -1710,6 +1714,7 @@ const EstimateThreeLevelNestedAccordion = forwardRef<EstimateThreeLevelNestedAcc
                                                                 </IconButton>
                                                             </>
                                                         )}
+                                                        </Box>
                                                     </Stack>
                                                 </AccordionSummary>
 

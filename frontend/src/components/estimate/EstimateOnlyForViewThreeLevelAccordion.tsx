@@ -723,9 +723,9 @@ export default function EstimateOnlyForViewThreeLevelAccordion(props: Props) {
                     onChange={handleAccordionChange(item._id, 2)}
                 >
                     <EstimateRootAccordionSummary expandIcon={<ExpandMoreIcon />}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', width: '100%', justifyContent: 'space-between' }}>
-                            <Typography>{item.label}</Typography>
-                            <Typography sx={{ mr: 1, whiteSpace: 'nowrap', fontSize: '0.875rem', color: 'text.secondary' }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', width: '100%', flexWrap: { xs: 'wrap', sm: 'nowrap' } }}>
+                            <Typography noWrap sx={{ flex: { xs: '1 0 100%', sm: '1 1 auto' }, minWidth: 0 }}>{item.label}</Typography>
+                            <Typography sx={{ mr: 1, whiteSpace: 'nowrap', fontSize: '0.875rem', color: 'text.secondary', flexShrink: 0 }}>
                                 {t('Total Cost: ') + `${parseThousandsSeparator(item.totalCost) ?? 0}`}
                             </Typography>
                         </Box>
