@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import {
     Dialog, DialogTitle, DialogContent, DialogActions,
     Table, TableHead, TableBody, TableRow, TableCell,
-    Button, Typography, Box, Stack, CircularProgress, Radio, Checkbox,
+    Button, Typography, Box, Stack, CircularProgress, Radio,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import * as Api from '@/api';
@@ -16,23 +16,19 @@ import { mainPrimaryColor } from '@/theme';
 interface Props {
     open: boolean;
     onClose: () => void;
-    onSelect?: (estimate: EstimatesApi.ApiEstimate) => void;
-    multiSelect?: boolean;
-    onSelectMultiple?: (estimates: EstimatesApi.ApiEstimate[]) => void;
+    onSelect: (estimate: EstimatesApi.ApiEstimate) => void;
 }
 
-export default function ChooseEstimationDialog({ open, onClose, onSelect, multiSelect, onSelectMultiple }: Props) {
+export default function ChooseEstimationDialog({ open, onClose, onSelect }: Props) {
     const { t } = useTranslation();
     const [estimates, setEstimates] = useState<EstimatesApi.ApiEstimate[]>([]);
     const [loading, setLoading] = useState(false);
     const [selectedId, setSelectedId] = useState<string | null>(null);
-    const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
     useEffect(() => {
         if (!open) return;
         setLoading(true);
         setSelectedId(null);
-        setSelectedIds(new Set());
         Api.requestSession<EstimatesApi.ApiEstimate[]>({
             command: 'estimates/fetch',
             args: { searchVal: 'empty' },
@@ -42,25 +38,7 @@ export default function ChooseEstimationDialog({ open, onClose, onSelect, multiS
         }).catch(() => setLoading(false));
     }, [open]);
 
-    const toggleMulti = (id: string) => {
-        setSelectedIds(prev => {
-            const next = new Set(prev);
-            next.has(id) ? next.delete(id) : next.add(id);
-            return next;
-        });
-    };
-
-    const handleConfirm = () => {
-        if (multiSelect) {
-            const chosen = estimates.filter(e => selectedIds.has(e._id));
-            if (chosen.length > 0) onSelectMultiple?.(chosen);
-        } else {
-            const selected = estimates.find(e => e._id === selectedId);
-            if (selected) onSelect?.(selected);
-        }
-    };
-
-    const confirmDisabled = multiSelect ? selectedIds.size === 0 : !selectedId;
+    const selected = estimates.find((e) => e._id === selectedId);
 
     return (
         <Dialog open={open} onClose={onClose} maxWidth='md' fullWidth PaperProps={{ sx: { borderRadius: 2 } }}>
@@ -89,50 +67,37 @@ export default function ChooseEstimationDialog({ open, onClose, onSelect, multiS
                             </TableRow>
                         </TableHead>
                         <TableBody>
-                            {estimates.map((estimate, index) => {
-                                const isSelected = multiSelect ? selectedIds.has(estimate._id) : selectedId === estimate._id;
-                                return (
-                                    <TableRow
-                                        key={estimate._id}
-                                        onClick={() => multiSelect ? toggleMulti(estimate._id) : setSelectedId(estimate._id)}
-                                        hover
-                                        sx={{
-                                            cursor: 'pointer',
-                                            backgroundColor: isSelected
-                                                ? `${mainPrimaryColor}22`
-                                                : index % 2 === 1 ? '#F5F5F5' : '#ffffff',
-                                            '&.MuiTableRow-hover:hover': {
-                                                backgroundColor: `${mainPrimaryColor}15 !important`,
-                                            },
-                                        }}
-                                    >
-                                        <TableCell>{index + 1}</TableCell>
-                                        <TableCell>{estimate.name}</TableCell>
-                                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                                            {formatDate(estimate.createdAt)}
-                                        </TableCell>
-                                        <TableCell align='right' sx={{ pr: 1 }}>
-                                            {multiSelect ? (
-                                                <Checkbox
-                                                    checked={selectedIds.has(estimate._id)}
-                                                    onChange={() => toggleMulti(estimate._id)}
-                                                    size='small'
-                                                    sx={{ color: mainPrimaryColor, '&.Mui-checked': { color: mainPrimaryColor } }}
-                                                    onClick={e => e.stopPropagation()}
-                                                />
-                                            ) : (
-                                                <Radio
-                                                    checked={selectedId === estimate._id}
-                                                    onChange={() => setSelectedId(estimate._id)}
-                                                    size='small'
-                                                    sx={{ color: mainPrimaryColor, '&.Mui-checked': { color: mainPrimaryColor } }}
-                                                    onClick={(e) => e.stopPropagation()}
-                                                />
-                                            )}
-                                        </TableCell>
-                                    </TableRow>
-                                );
-                            })}
+                            {estimates.map((estimate, index) => (
+                                <TableRow
+                                    key={estimate._id}
+                                    onClick={() => setSelectedId(estimate._id)}
+                                    hover
+                                    sx={{
+                                        cursor: 'pointer',
+                                        backgroundColor: selectedId === estimate._id
+                                            ? `${mainPrimaryColor}22`
+                                            : index % 2 === 1 ? '#F5F5F5' : '#ffffff',
+                                        '&.MuiTableRow-hover:hover': {
+                                            backgroundColor: `${mainPrimaryColor}15 !important`,
+                                        },
+                                    }}
+                                >
+                                    <TableCell>{index + 1}</TableCell>
+                                    <TableCell>{estimate.name}</TableCell>
+                                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                                        {formatDate(estimate.createdAt)}
+                                    </TableCell>
+                                    <TableCell align='right' sx={{ pr: 1 }}>
+                                        <Radio
+                                            checked={selectedId === estimate._id}
+                                            onChange={() => setSelectedId(estimate._id)}
+                                            size='small'
+                                            sx={{ color: mainPrimaryColor, '&.Mui-checked': { color: mainPrimaryColor } }}
+                                            onClick={(e) => e.stopPropagation()}
+                                        />
+                                    </TableCell>
+                                </TableRow>
+                            ))}
                         </TableBody>
                     </Table>
                 )}
@@ -144,8 +109,8 @@ export default function ChooseEstimationDialog({ open, onClose, onSelect, multiS
                 </Button>
                 <Button
                     variant='contained'
-                    disabled={confirmDisabled}
-                    onClick={handleConfirm}
+                    disabled={!selected}
+                    onClick={() => selected && onSelect(selected)}
                     sx={{ borderRadius: '20px', px: 3, backgroundColor: mainPrimaryColor }}
                 >
                     {t('Select')}
