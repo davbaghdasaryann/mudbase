@@ -63,7 +63,7 @@ const thBase: React.CSSProperties = { padding: '8px 10px', whiteSpace: 'nowrap',
 const thStyle = (extra: React.CSSProperties = {}): React.CSSProperties => ({ ...thBase, ...extra });
 const tdBase: React.CSSProperties = { padding: '7px 10px', fontSize: '0.82rem', verticalAlign: 'middle', border: 'none', borderBottom: ROW_LINE };
 const tdStyle = (extra: React.CSSProperties = {}): React.CSSProperties => ({ ...tdBase, ...extra });
-const NCOLS = 6;
+const NCOLS = 9;
 
 export default function KutakayinPage() {
     const { t } = useTranslation();
@@ -296,14 +296,17 @@ export default function KutakayinPage() {
                                 let rowCounter = 0;
                                 return (
                                     <Box sx={{ overflowX: 'auto', borderRadius: 2, boxShadow: '0 2px 8px rgba(0,0,0,0.06)', background: '#fff' }}>
-                                        <table style={{ tableLayout: 'fixed', borderCollapse: 'collapse', width: '100%', minWidth: 600 }}>
+                                        <table style={{ tableLayout: 'fixed', borderCollapse: 'collapse', width: '100%', minWidth: 900 }}>
                                             <colgroup>
                                                 <col style={{ width: 44 }} />
-                                                <col style={{ width: 320 }} />
+                                                <col style={{ width: 240 }} />
+                                                <col style={{ width: 60 }} />
                                                 <col style={{ width: 70 }} />
-                                                <col style={{ width: 80 }} />
-                                                <col style={{ width: 110 }} />
-                                                <col style={{ width: 110 }} />
+                                                <col style={{ width: 100 }} />
+                                                <col style={{ width: 100 }} />
+                                                <col style={{ width: 70 }} />
+                                                <col style={{ width: 100 }} />
+                                                <col style={{ width: 100 }} />
                                             </colgroup>
                                             <thead>
                                                 <tr>
@@ -311,6 +314,11 @@ export default function KutakayinPage() {
                                                     <th rowSpan={2} style={thStyle({ textAlign: 'left', verticalAlign: 'middle' })}>Աշխատանքի անվանումը</th>
                                                     <th rowSpan={2} style={thStyle({ textAlign: 'center', verticalAlign: 'middle' })}>Միավոր</th>
                                                     <th colSpan={3} style={thStyle({ textAlign: 'center', borderLeft: GSEP, color: mainPrimaryColor })}>Նախահաշիվ</th>
+                                                    <th colSpan={3} style={thStyle({ textAlign: 'center', borderLeft: GSEP, color: '#e67e22' })}>Շուկայական արժեք</th>
+                                                
+                                                    <th style={thStyle({ textAlign: 'center', fontSize: '0.7rem', color: '#9ca3af', borderLeft: GSEP })}>քանակ</th>
+                                                    <th style={thStyle({ textAlign: 'center', fontSize: '0.7rem', color: '#9ca3af' })}>Միավորի արժեք</th>
+                                                    <th style={thStyle({ textAlign: 'center', fontSize: '0.7rem', color: '#9ca3af' })}>Ընդհանուր</th>
                                                 </tr>
                                                 <tr>
                                                     <th style={thStyle({ textAlign: 'center', fontSize: '0.7rem', color: '#9ca3af', borderLeft: GSEP })}>քանակ</th>
@@ -369,6 +377,9 @@ export default function KutakayinPage() {
                                                                                     <td style={tdStyle({ textAlign: 'center', color: '#777', borderLeft: GSEP })}>{row.quantity.toLocaleString()}</td>
                                                                                     <td style={tdStyle({ textAlign: 'center', color: '#555' })}>{estUnitFull > 0 ? Math.round(estUnitFull).toLocaleString() : '—'}</td>
                                                                                     <td style={tdStyle({ textAlign: 'center', fontWeight: 500, color: '#333' })}>{estTotal > 0 ? Math.round(estTotal).toLocaleString() : '—'}</td>
+                                                                                    <td style={tdStyle({ textAlign: 'center', color: '#777', borderLeft: GSEP })}>{row.quantity.toLocaleString()}</td>
+                                                                                    <td style={tdStyle({ textAlign: 'center', color: '#555' })}>{actUnitFull !== null && actUnitFull > 0 ? Math.round(actUnitFull).toLocaleString() : '—'}</td>
+                                                                                    <td style={tdStyle({ textAlign: 'center', fontWeight: 500, color: '#333' })}>{actTotal !== null && actTotal > 0 ? Math.round(actTotal).toLocaleString() : '—'}</td>
                                                                                 </tr>
                                                                             );
                                                                         })}
