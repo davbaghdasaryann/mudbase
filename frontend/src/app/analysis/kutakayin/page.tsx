@@ -327,7 +327,7 @@ export default function KutakayinPage() {
                                         {/* Chart 1: Cost by data source donut */}
                                         <Paper elevation={0} sx={{ flex: 1, border: '1px solid #d0f0f4', borderRadius: 3, background: '#fff', minHeight: 230, display: 'flex', flexDirection: 'column', p: 2 }}>
                                             <Typography variant='caption' sx={{ fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.05em', fontSize: '0.68rem', textAlign: 'center', mb: 0.5, display: 'block' }}>
-                                                {t('Cost by data source')}
+                                                {t('Profitability by category')}
                                             </Typography>
                                             <Box sx={{ flex: 1, minHeight: 120 }}>
                                                 <ResponsiveContainer width='100%' height={120}>
@@ -406,7 +406,7 @@ export default function KutakayinPage() {
                                         {/* Chart 3: Average unit price comparison */}
                                         <Paper elevation={0} sx={{ flex: 1, border: '1px solid #d0f0f4', borderRadius: 3, background: '#fff', minHeight: 230, display: 'flex', flexDirection: 'column', p: 2 }}>
                                             <Typography variant='caption' sx={{ fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.05em', fontSize: '0.68rem', textAlign: 'center', mb: 1.5, display: 'block' }}>
-                                                {t('Average unit price')}
+                                                {t('Cost per 1 m²')}
                                             </Typography>
                                             {(!estAvg && !actAvg) ? (
                                                 <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
