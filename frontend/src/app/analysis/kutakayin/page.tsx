@@ -408,13 +408,13 @@ export default function KutakayinPage() {
                                 );
 
                                 return (
-                                    <Box sx={{ mt: 3, mb: 1 }}>
+                                    <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2, mt: 3, mb: 1 }}>
                                         {/* Row 1: Հաշվարկային donut */}
-                                        <Paper elevation={0} sx={{ border: '1px solid #d0f0f4', borderRadius: 3, background: '#fff', mb: 2, p: 2, display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2, alignItems: 'center' }}>
-                                            <Box sx={{ flex: 'none', width: { xs: '100%', sm: 180 }, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                                                <Typography variant='caption' sx={{ fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.05em', fontSize: '0.68rem', textAlign: 'center', mb: 0.5, display: 'block' }}>
-                                                    {'\u0540\u0561\u0577\u057e\u0561\u0580\u056f\u0561\u0575\u056b\u0576'}
-                                                </Typography>
+                                        <Paper elevation={0} sx={{ flex: 1, border: '1px solid #d0f0f4', borderRadius: 3, background: '#fff', minHeight: 230, display: 'flex', flexDirection: 'column', p: 2 }}>
+                                            <Typography variant='caption' sx={{ fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.05em', fontSize: '0.68rem', textAlign: 'center', mb: 0.5, display: 'block' }}>
+                                                {'\u0540\u0561\u0577\u057e\u0561\u0580\u056f\u0561\u0575\u056b\u0576'}
+                                            </Typography>
+                                            <Box sx={{ display: 'flex', justifyContent: 'center' }}>
                                                 <ResponsiveContainer width={140} height={120}>
                                                     <PieChart>
                                                         <defs>
@@ -448,7 +448,7 @@ export default function KutakayinPage() {
                                                     </PieChart>
                                                 </ResponsiveContainer>
                                             </Box>
-                                            <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1.5, justifyContent: 'center' }}>
+                                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 1 }}>
                                                 {donutData.map(d => (
                                                     <Box key={d.key}>
                                                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.4 }}>
@@ -464,8 +464,6 @@ export default function KutakayinPage() {
                                                 ))}
                                             </Box>
                                         </Paper>
-                                        {/* Row 2: 3 charts */}
-                                        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2 }}>
 
                                             {/* Chart 2: Works by data source */}
                                             <Paper elevation={0} sx={{ flex: 1, border: '1px solid #d0f0f4', borderRadius: 3, background: '#fff', minHeight: 230, display: 'flex', flexDirection: 'column', p: 2 }}>
@@ -525,7 +523,6 @@ export default function KutakayinPage() {
                                                 )}
                                             </Paper>
 
-                                        </Box>
                                     </Box>
                                 );
                             })()}
