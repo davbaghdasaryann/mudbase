@@ -28,6 +28,9 @@ import PageContents from '@/components/PageContents';
 import { PageButton } from '@/tsui/Buttons/PageButton';
 import { mainPrimaryColor } from '@/theme';
 import * as Api from '@/api';
+import { formatCurrencyRounded } from '@/lib/format_currency';
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip } from 'recharts';
+import { Paper } from '@mui/material';
 import KutakayinCreateDialog from './KutakayinCreateDialog';
 import ChooseEstimationDialog from '@/app/analysis/structural/ChooseEstimationDialog';
 
@@ -265,6 +268,180 @@ export default function KutakayinPage() {
                                     <Typography sx={{ fontSize: '0.68rem', fontWeight: 600, color: '#1a1a1a', textAlign: 'center', lineHeight: 1.25 }}>Բեռնել տվյալներ</Typography>
                                 </Box>
                             </Box>
+
+                            {/* Charts row — only when rows are loaded */}
+                            {rows.length > 0 && (() => {
+                                const fmtAMD = (n: number) => formatCurrencyRounded(Math.round(n)) + ' AMD';
+
+                                // Source metadata
+                                const srcKeys = ['library', 'market', 'manual', 'none'] as const;
+                                type SrcKey = typeof srcKeys[number];
+                                const srcLabels: Record<SrcKey, string> = { library: t('Library'), market: t('Market'), manual: t('Manual'), none: t('No data') };
+                                const srcGradients: Record<SrcKey, [string, string]> = {
+                                    library: ['#A8DED9', '#5CB8B0'],
+                                    market:  ['#4EE89A', '#1CA461'],
+                                    manual:  ['#FFB300', '#E65100'],
+                                    none:    ['#d1d5db', '#9ca3af'],
+                                };
+                                const srcDots: Record<SrcKey, string> = { library: '#5CB8B0', market: '#1CA461', manual: '#F57C00', none: '#9ca3af' };
+
+                                // --- Chart 1: Cost by data source (donut) ---
+                                const costBySrc: Record<SrcKey, number> = { library: 0, market: 0, manual: 0, none: 0 };
+                                for (const r of rows) {
+                                    const estCost = (r.estimatedUnitCost + (r.estimatedMaterialUnitCost ?? 0)) * r.quantity;
+                                    const src: SrcKey = (r.unitCostSource === 'library' || r.unitCostSource === 'market' || r.unitCostSource === 'manual') ? r.unitCostSource : 'none';
+                                    costBySrc[src] += estCost;
+                                }
+                                const totalCost = Object.values(costBySrc).reduce((a, b) => a + b, 0);
+                                const donutData = srcKeys
+                                    .filter(k => costBySrc[k] > 0)
+                                    .map(k => ({ key: k, name: srcLabels[k], value: costBySrc[k], pct: totalCost > 0 ? ((costBySrc[k] / totalCost) * 100).toFixed(1) : '0.0' }));
+                                const hasDonut = donutData.length > 0;
+
+                                // --- Chart 2: Items by data source (bar) ---
+                                const countBySrc: Record<SrcKey, number> = { library: 0, market: 0, manual: 0, none: 0 };
+                                for (const r of rows) {
+                                    const src: SrcKey = (r.unitCostSource === 'library' || r.unitCostSource === 'market' || r.unitCostSource === 'manual') ? r.unitCostSource : 'none';
+                                    countBySrc[src]++;
+                                }
+                                const totalItems = rows.length;
+
+                                // --- Chart 3: Avg unit price comparison ---
+                                let estWeightedSum = 0, estQtySum = 0, actWeightedSum = 0, actQtySum = 0;
+                                for (const r of rows) {
+                                    const estUnit = r.estimatedUnitCost + (r.estimatedMaterialUnitCost ?? 0);
+                                    if (estUnit > 0) { estWeightedSum += estUnit * r.quantity; estQtySum += r.quantity; }
+                                    const actUnit = (r.unitCostSource === 'library' || r.unitCostSource === 'market')
+                                        ? (r.actualUnitCost ?? 0) + (r.actualMaterialUnitCost ?? r.estimatedMaterialUnitCost ?? 0)
+                                        : r.actualUnitCost;
+                                    if (actUnit !== null && actUnit > 0) { actWeightedSum += actUnit * r.quantity; actQtySum += r.quantity; }
+                                }
+                                const estAvg = estQtySum > 0 ? estWeightedSum / estQtySum : null;
+                                const actAvg = actQtySum > 0 ? actWeightedSum / actQtySum : null;
+                                const priceDiffPct = estAvg && actAvg ? ((actAvg - estAvg) / estAvg) * 100 : null;
+                                const maxAvg = Math.max(estAvg ?? 0, actAvg ?? 0);
+
+                                return (
+                                    <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2, mt: 3, mb: 1 }}>
+
+                                        {/* Chart 1: Cost by data source donut */}
+                                        <Paper elevation={0} sx={{ flex: 1, border: '1px solid #d0f0f4', borderRadius: 3, background: '#fff', minHeight: 230, display: 'flex', flexDirection: 'column', p: 2 }}>
+                                            <Typography variant='caption' sx={{ fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.05em', fontSize: '0.68rem', textAlign: 'center', mb: 0.5, display: 'block' }}>
+                                                {t('Cost by data source')}
+                                            </Typography>
+                                            <Box sx={{ flex: 1, minHeight: 120 }}>
+                                                <ResponsiveContainer width='100%' height={120}>
+                                                    <PieChart>
+                                                        <defs>
+                                                            {srcKeys.map(k => (
+                                                                <radialGradient key={k} id={`kut-donut-${k}`} cx='50%' cy='50%' r='50%'>
+                                                                    <stop offset='0%' stopColor={srcGradients[k][0]} />
+                                                                    <stop offset='100%' stopColor={srcGradients[k][1]} />
+                                                                </radialGradient>
+                                                            ))}
+                                                        </defs>
+                                                        <Pie
+                                                            data={hasDonut ? donutData : [{ key: 'empty', name: '', value: 1, pct: '0' }]}
+                                                            cx='50%' cy='50%' innerRadius={32} outerRadius={54}
+                                                            paddingAngle={hasDonut ? 2 : 0} dataKey='value' strokeWidth={0} minAngle={hasDonut ? 6 : 0}
+                                                        >
+                                                            {hasDonut ? donutData.map(entry => (
+                                                                <Cell key={entry.key} fill={`url(#kut-donut-${entry.key})`} stroke={srcGradients[entry.key as SrcKey][1]} strokeWidth={0.5} />
+                                                            )) : [<Cell key='empty' fill='#f0f0f0' stroke='none' />]}
+                                                        </Pie>
+                                                        {hasDonut && <RechartsTooltip content={({ active, payload }: any) => {
+                                                            if (!active || !payload?.length) return null;
+                                                            const e = payload[0];
+                                                            return (
+                                                                <Paper elevation={3} sx={{ p: 1.5, borderRadius: 2, minWidth: 130 }}>
+                                                                    <Typography variant='caption' sx={{ fontWeight: 600, display: 'block', mb: 0.5 }}>{e.name}</Typography>
+                                                                    <Typography variant='body2' sx={{ color: '#00A390' }}>{Math.round(e.value).toLocaleString()} AMD</Typography>
+                                                                    <Typography variant='caption' sx={{ color: 'text.secondary' }}>{e.payload.pct}%</Typography>
+                                                                </Paper>
+                                                            );
+                                                        }} />}
+                                                    </PieChart>
+                                                </ResponsiveContainer>
+                                            </Box>
+                                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, mt: 0.5 }}>
+                                                {srcKeys.filter(k => costBySrc[k] > 0).map(k => (
+                                                    <Box key={k} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                                        <Box sx={{ width: 8, height: 8, borderRadius: '50%', background: srcDots[k], flexShrink: 0 }} />
+                                                        <Typography variant='caption' sx={{ color: 'text.secondary', fontSize: '0.68rem' }}>
+                                                            {srcLabels[k]} {totalCost > 0 ? `${((costBySrc[k] / totalCost) * 100).toFixed(1)}%` : '—'}
+                                                        </Typography>
+                                                        <Typography variant='caption' sx={{ color: '#aaa', fontSize: '0.65rem', ml: 'auto' }}>
+                                                            {Math.round(costBySrc[k]).toLocaleString()}
+                                                        </Typography>
+                                                    </Box>
+                                                ))}
+                                            </Box>
+                                        </Paper>
+
+                                        {/* Chart 2: Items by data source bars */}
+                                        <Paper elevation={0} sx={{ flex: 1, border: '1px solid #d0f0f4', borderRadius: 3, background: '#fff', minHeight: 230, display: 'flex', flexDirection: 'column', p: 2 }}>
+                                            <Typography variant='caption' sx={{ fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.05em', fontSize: '0.68rem', textAlign: 'center', mb: 1.5, display: 'block' }}>
+                                                {t('Items by data source')}
+                                            </Typography>
+                                            <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-around', gap: 1 }}>
+                                                {srcKeys.map(k => {
+                                                    const [c1, c2] = srcGradients[k];
+                                                    const pct = totalItems > 0 ? (countBySrc[k] / totalItems) * 100 : 0;
+                                                    return (
+                                                        <Box key={k}>
+                                                            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
+                                                                <Typography sx={{ fontSize: '0.72rem', fontWeight: 600, color: '#6b7280' }}>{srcLabels[k]}</Typography>
+                                                                <Typography sx={{ fontSize: '0.78rem', fontWeight: 700, background: `linear-gradient(90deg, ${c1}, ${c2})`, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>{countBySrc[k]}</Typography>
+                                                            </Box>
+                                                            <Box sx={{ height: 10, bgcolor: '#f3f4f6', borderRadius: 4, overflow: 'hidden' }}>
+                                                                <Box sx={{ height: '100%', borderRadius: 4, background: `linear-gradient(90deg, ${c1}99, ${c2})`, width: `${pct}%`, transition: 'width 0.4s ease' }} />
+                                                            </Box>
+                                                        </Box>
+                                                    );
+                                                })}
+                                                <Typography sx={{ fontSize: '0.65rem', color: '#bbb', textAlign: 'right', mt: 0.5 }}>{totalItems} {t('total')}</Typography>
+                                            </Box>
+                                        </Paper>
+
+                                        {/* Chart 3: Average unit price comparison */}
+                                        <Paper elevation={0} sx={{ flex: 1, border: '1px solid #d0f0f4', borderRadius: 3, background: '#fff', minHeight: 230, display: 'flex', flexDirection: 'column', p: 2 }}>
+                                            <Typography variant='caption' sx={{ fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.05em', fontSize: '0.68rem', textAlign: 'center', mb: 1.5, display: 'block' }}>
+                                                {t('Average unit price')}
+                                            </Typography>
+                                            {(!estAvg && !actAvg) ? (
+                                                <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                                    <Typography variant='body2' color='text.secondary'>{t('No data')}</Typography>
+                                                </Box>
+                                            ) : (
+                                                <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-around', gap: 1 }}>
+                                                    {([
+                                                        { label: 'Նախահաշիվ', value: estAvg, c1: '#00CCDD', c2: '#00899B', barPct: 100 },
+                                                        { label: 'Շուկայական', value: actAvg, c1: '#4EE89A', c2: '#1CA461', barPct: maxAvg > 0 && actAvg ? Math.min(150, (actAvg / maxAvg) * 100) : 0 },
+                                                    ] as const).map(({ label, value, c1, c2, barPct }) => (
+                                                        <Box key={label}>
+                                                            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
+                                                                <Typography sx={{ fontSize: '0.72rem', fontWeight: 600, color: '#6b7280' }}>{label}</Typography>
+                                                                <Typography sx={{ fontSize: '0.78rem', fontWeight: 700, background: `linear-gradient(90deg, ${c1}, ${c2})`, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+                                                                    {value !== null ? fmtAMD(value) : '—'}
+                                                                </Typography>
+                                                            </Box>
+                                                            <Box sx={{ height: 10, bgcolor: '#f3f4f6', borderRadius: 4, overflow: 'hidden' }}>
+                                                                <Box sx={{ height: '100%', borderRadius: 4, background: `linear-gradient(90deg, ${c1}99, ${c2})`, width: `${value !== null ? Math.min(100, barPct) : 0}%`, transition: 'width 0.4s ease' }} />
+                                                            </Box>
+                                                        </Box>
+                                                    ))}
+                                                    {priceDiffPct !== null && (
+                                                        <Typography sx={{ fontSize: '0.65rem', color: priceDiffPct <= 0 ? '#1CA461' : '#c62828', textAlign: 'right', mt: 0.5, fontWeight: 600 }}>
+                                                            {priceDiffPct >= 0 ? '+' : ''}{priceDiffPct.toFixed(1)}% · {t('market vs estimate')}
+                                                        </Typography>
+                                                    )}
+                                                </Box>
+                                            )}
+                                        </Paper>
+
+                                    </Box>
+                                );
+                            })()}
                         </Box>
                     )}
 
