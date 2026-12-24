@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Box, Typography, IconButton, Tooltip, CircularProgress, Tab, Table, TableHead, TableBody, TableRow, TableCell, TextField, Popover, Autocomplete, Button } from '@mui/material';
+import { Box, Typography, IconButton, Tooltip, CircularProgress, Tab, Table, TableHead, TableBody, TableRow, TableCell, TextField, Popover, Autocomplete, Button, Dialog, DialogTitle, DialogContent, DialogActions, Checkbox, List, ListItem, ListItemButton, ListItemText, Divider, Chip } from '@mui/material';
 import { TabContext, TabList } from '@mui/lab';
 import DriveFileMoveOutlinedIcon from '@mui/icons-material/DriveFileMoveOutlined';
 import NorthEastIcon from '@mui/icons-material/NorthEast';
@@ -55,12 +55,20 @@ interface GroupedLabor { laborItemId: string; fullCode: string; name: string; un
 interface MaterialRow { _id: string; materialItemId: string; materialCatalogName: string; materialCatalogFullCode: string; materialOfferItemName: string; unitSymbol: string; quantity: number; changableAveragePrice: number; cost: number; }
 interface GroupedMaterial { materialItemId: string; materialFullCode: string; materialName: string; unitSymbol: string; totalCost: number; totalQuantity: number; items: MaterialRow[]; }
 
+interface SubcontractItem {
+    rowKey: string;
+    rowName: string;
+    companyId?: string;
+    companyName?: string;
+}
+
 interface KutakayinRecord {
     _id: string;
     name: string;
     estimateId?: string;
     estimateName?: string;
     rows?: KutakayinRow[];
+    subcontracts?: SubcontractItem[];
     createdAt: string;
 }
 
@@ -96,6 +104,12 @@ export default function KutakayinPage() {
     const [movingRow, setMovingRow] = useState<KutakayinRow | null>(null);
     const [moveSection, setMoveSection] = useState('');
     const [moveSubsection, setMoveSubsection] = useState('');
+    const [subcontractOpen, setSubcontractOpen] = useState(false);
+    const [subcontractState, setSubcontractState] = useState<{ rowKey: string; rowName: string; checked: boolean; companyId: string; companyName: string; }[]>([]);
+    const [savingSubcontracts, setSavingSubcontracts] = useState(false);
+    const [subcontractCompanies, setSubcontractCompanies] = useState<{ _id: string; companyName: string; }[]>([]);
+    const [costTreeAnchor, setCostTreeAnchor] = useState<HTMLElement | null>(null);
+    const [costTreeRow, setCostTreeRow] = useState<KutakayinRow | null>(null);
 
     useEffect(() => {
         Api.requestSession<KutakayinRecord[]>({ command: 'kutakayin/fetch_all' })
@@ -210,6 +224,37 @@ export default function KutakayinPage() {
         setMovingRow(null);
     };
 
+    const openSubcontractModal = () => {
+        if (!detail) return;
+        const existing = detail.subcontracts ?? [];
+        const st = (detail.rows ?? []).map(r => {
+            const key = r.estimateRowId ?? r.laborItemId;
+            const ex = existing.find(e => e.rowKey === key);
+            return { rowKey: key, rowName: r.laborOfferItemName, checked: !!ex, companyId: ex?.companyId ?? '', companyName: ex?.companyName ?? '' };
+        });
+        setSubcontractState(st);
+        if (subcontractCompanies.length === 0) {
+            Api.requestSession<{ _id: string; companyName: string; }[]>({ command: 'accounts/has_labor_offer' })
+                .then(d => setSubcontractCompanies(d ?? []))
+                .catch(() => {});
+        }
+        setSubcontractOpen(true);
+    };
+
+    const saveSubcontracts = async () => {
+        if (!detail) return;
+        setSavingSubcontracts(true);
+        const subcontracts: SubcontractItem[] = subcontractState
+            .filter(s => s.checked)
+            .map(s => ({ rowKey: s.rowKey, rowName: s.rowName, ...(s.companyId ? { companyId: s.companyId, companyName: s.companyName } : {}) }));
+        try {
+            await Api.requestSession({ command: 'kutakayin/update_subcontracts', args: { id: detail._id }, values: { subcontracts } });
+            setDetail(prev => prev ? { ...prev, subcontracts } : prev);
+            setSubcontractOpen(false);
+        } catch (e) {}
+        setSavingSubcontracts(false);
+    };
+
     const handleTabChange = (_: any, v: string) => {
         const p = new URLSearchParams(searchParams.toString());
         p.set('tab', v);
@@ -268,7 +313,7 @@ export default function KutakayinPage() {
                                     <FileDownloadOutlinedIcon sx={{ fontSize: 24, color: '#0288d1', opacity: 0.55 }} />
                                     <Typography sx={{ fontSize: '0.68rem', fontWeight: 600, color: '#1a1a1a', textAlign: 'center', lineHeight: 1.25 }}>Բեռնել տվյալներ</Typography>
                                 </Box>
-                                <Box onClick={() => {}} sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 0.5, width: 118, height: 96, px: 1, py: 1, bgcolor: '#fff', borderRadius: 3, boxShadow: '0 2px 8px rgba(0,0,0,0.08)', cursor: 'pointer', transition: 'box-shadow 0.2s, transform 0.15s, background-color 0.15s', '&:hover': { boxShadow: '0 4px 16px rgba(0,0,0,0.13)', transform: 'translateY(-2px)', bgcolor: 'rgba(0,105,92,0.06)' }, '&:hover svg': { opacity: '1 !important' } }}>
+                                <Box onClick={openSubcontractModal} sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 0.5, width: 118, height: 96, px: 1, py: 1, bgcolor: '#fff', borderRadius: 3, boxShadow: '0 2px 8px rgba(0,0,0,0.08)', cursor: 'pointer', transition: 'box-shadow 0.2s, transform 0.15s, background-color 0.15s', '&:hover': { boxShadow: '0 4px 16px rgba(0,0,0,0.13)', transform: 'translateY(-2px)', bgcolor: 'rgba(0,105,92,0.06)' }, '&:hover svg': { opacity: '1 !important' } }}>
                                     <HandshakeOutlinedIcon sx={{ fontSize: 24, color: '#00695c', opacity: 0.55 }} />
                                     <Typography sx={{ fontSize: '0.68rem', fontWeight: 600, color: '#1a1a1a', textAlign: 'center', lineHeight: 1.25 }}>Ենթակապալ</Typography>
                                 </Box>
@@ -593,7 +638,12 @@ export default function KutakayinPage() {
                                                                                             </span>
                                                                                         </Tooltip>
                                                                                     </td>
-                                                                                    <td style={tdStyle({ whiteSpace: 'normal' })}><span style={{ fontSize: '0.82rem', fontWeight: 500, color: '#111' }}>{row.laborOfferItemName}</span></td>
+                                                                                    <td style={tdStyle({ whiteSpace: 'normal' })}>
+                                                                                        <span style={{ fontSize: '0.82rem', fontWeight: 500, color: '#111' }}>{row.laborOfferItemName}</span>
+                                                                                        {(detail?.subcontracts ?? []).some(s => s.rowKey === (row.estimateRowId ?? row.laborItemId)) && (
+                                                                                            <Chip label={'Ենթակապալ'} size='small' sx={{ ml: 0.75, height: 18, fontSize: '0.6rem', bgcolor: 'rgba(0,105,92,0.1)', color: '#00695c', fontWeight: 700, '& .MuiChip-label': { px: 0.75 } }} />
+                                                                                        )}
+                                                                                    </td>
                                                                                     <td style={tdStyle({ textAlign: 'center', color: '#888', fontSize: '0.78rem' })}>{row.unitSymbol}</td>
                                                                                     <td style={tdStyle({ textAlign: 'center', color: '#777', borderLeft: GSEP })}>{row.quantity.toLocaleString()}</td>
                                                                                     <td style={tdStyle({ textAlign: 'center', color: '#555' })}>{estUnitFull > 0 ? Math.round(estUnitFull).toLocaleString() : '—'}</td>
@@ -612,7 +662,10 @@ export default function KutakayinPage() {
                                                                                             </span>
                                                                                         ) : '—'}
                                                                                     </td>
-                                                                                    <td style={tdStyle({ textAlign: 'center', fontWeight: 500, color: '#333' })}>{actTotal !== null && actTotal > 0 ? Math.round(actTotal).toLocaleString() : '—'}</td>
+                                                                                    <td style={tdStyle({ textAlign: 'center', fontWeight: 500, color: '#333', cursor: 'pointer' })}
+                                                                                        onClick={e => { setCostTreeAnchor(e.currentTarget); setCostTreeRow(row); }}>
+                                                                                        {actTotal !== null && actTotal > 0 ? Math.round(actTotal).toLocaleString() : '—'}
+                                                                                    </td>
                                                                                 </tr>
                                                                             );
                                                                         })}
@@ -800,6 +853,105 @@ export default function KutakayinPage() {
                         setRecords(prev => prev.map(r => r._id === selectedId ? { ...r, estimateId: est._id, estimateName: est.name } : r));
                     }}
                 />
+
+            {/* Subcontract Modal */}
+            <Dialog open={subcontractOpen} onClose={() => setSubcontractOpen(false)} maxWidth='md' fullWidth PaperProps={{ sx: { borderRadius: 2 } }}>
+                <DialogTitle sx={{ pb: 1, fontWeight: 700 }}>{'Ենթակապալ'}</DialogTitle>
+                <DialogContent dividers sx={{ p: 0 }}>
+                    <Box sx={{ display: 'flex', gap: 0, minHeight: 400, maxHeight: 560 }}>
+                        <Box sx={{ flex: 1, overflowY: 'auto', borderRight: '1px solid', borderColor: 'divider' }}>
+                            <Typography variant='body2' sx={{ fontWeight: 600, px: 2, py: 1.5, color: 'text.secondary', borderBottom: '1px solid', borderColor: 'divider', position: 'sticky', top: 0, background: '#fff', zIndex: 1 }}>Աshxatankner</Typography>
+                            <List disablePadding>
+                                {subcontractState.map((s, i) => (
+                                    <React.Fragment key={s.rowKey}>
+                                        <ListItem disablePadding>
+                                            <ListItemButton onClick={() => setSubcontractState(prev => prev.map((p, j) => j === i ? { ...p, checked: !p.checked } : p))} sx={{ px: 2, py: 1 }}>
+                                                <Checkbox checked={s.checked} size='small' sx={{ mr: 1, color: '#00695c', '&.Mui-checked': { color: '#00695c' } }} />
+                                                <ListItemText primary={s.rowName} primaryTypographyProps={{ variant: 'body2', sx: { fontWeight: s.checked ? 600 : 400 } }} />
+                                            </ListItemButton>
+                                        </ListItem>
+                                        <Divider />
+                                    </React.Fragment>
+                                ))}
+            </List>
+                        </Box>
+                        <Box sx={{ flex: 1, overflowY: 'auto', p: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                            <Typography variant='body2' sx={{ fontWeight: 600, color: 'text.secondary', mb: 0.5 }}>Կarperiընtrker (kamashakayin)</Typography>
+                            {subcontractState.filter(s => s.checked).length === 0 ? (
+                                <Typography variant='body2' color='text.secondary' sx={{ mt: 2, textAlign: 'center' }}>Nshel ashxatankner kaycer ktsnven aystegh</Typography>
+                            ) : subcontractState.filter(s => s.checked).map((s, _i) => {
+                                const idx = subcontractState.findIndex(p => p.rowKey === s.rowKey);
+                                return (
+                                    <Box key={s.rowKey} sx={{ p: 1.5, border: '1px solid #e0f2f1', borderRadius: 2, bgcolor: '#f9fefd' }}>
+                                        <Typography variant='body2' sx={{ fontWeight: 600, mb: 1, fontSize: '0.78rem', color: '#00695c' }}>{s.rowName}</Typography>
+                                        <Autocomplete
+                                            options={subcontractCompanies}
+                                            getOptionLabel={opt => opt.companyName}
+                                            value={subcontractCompanies.find(c => String(c._id) === s.companyId) ?? null}
+                                            onChange={(_, v) => setSubcontractState(prev => prev.map((p, j) => j === idx ? { ...p, companyId: v ? String(v._id) : '', companyName: v ? v.companyName : '' } : p))}
+                                            renderInput={params => <TextField {...params} size='small' label='Karpa (kamashakayin)' placeholder='Chpaymanavorel...' />}
+                                            sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+                                            clearOnEscape
+                                        />
+                                    </Box>
+                                );
+                            })}
+                        </Box>
+                    </Box>
+                </DialogContent>
+                <DialogActions sx={{ px: 3, py: 2, gap: 1 }}>
+                    <Button onClick={() => setSubcontractOpen(false)} sx={{ color: '#00695c' }}>Lratsnel</Button>
+                    <Button variant='contained' onClick={saveSubcontracts} disabled={savingSubcontracts}
+                        sx={{ borderRadius: '20px', px: 3, bgcolor: '#00695c', '&:hover': { bgcolor: '#004d40' } }}>
+                        {savingSubcontracts ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : 'Pahel'}
+                    </Button>
+                </DialogActions>
+            </Dialog>
+
+            {/* Cost tree popover */}
+            <Popover open={Boolean(costTreeAnchor)} anchorEl={costTreeAnchor} onClose={() => { setCostTreeAnchor(null); setCostTreeRow(null); }}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }} transformOrigin={{ vertical: 'top', horizontal: 'center' }}
+                PaperProps={{ sx: { borderRadius: 2, p: 2, minWidth: 260, boxShadow: '0 4px 20px rgba(0,0,0,0.12)' } }}>
+                {costTreeRow && (() => {
+                    const r = costTreeRow;
+                    const estLabor = r.estimatedUnitCost * r.quantity;
+                    const estMat = (r.estimatedMaterialUnitCost ?? 0) * r.quantity;
+                    const estFull = estLabor + estMat;
+                    const actLabor = (r.actualUnitCost ?? 0) * r.quantity;
+                    const actMat = (r.unitCostSource === 'library' || r.unitCostSource === 'market') ? (r.actualMaterialUnitCost ?? r.estimatedMaterialUnitCost ?? 0) * r.quantity : 0;
+                    const actFull = actLabor + actMat;
+                    const sub = (detail?.subcontracts ?? []).find(s => s.rowKey === (r.estimateRowId ?? r.laborItemId));
+                    return (
+                        <Box>
+                            <Typography variant='caption' sx={{ fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'block', mb: 1.5 }}>{r.laborOfferItemName}</Typography>
+                            {[{ label: 'Ashxatanq (nakhahashiv)', est: estLabor, act: actLabor, c: '#00CCDD' }, { label: 'Nyuther (nakhahashiv)', est: estMat, act: actMat, c: '#FFB300' }].map(it => (
+                                <Box key={it.label} sx={{ mb: 1 }}>
+                                    <Typography sx={{ fontSize: '0.68rem', color: '#9ca3af', mb: 0.3 }}>{it.label}</Typography>
+                                    <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
+                                        <Typography sx={{ fontSize: '0.76rem', color: '#374151' }}>{Math.round(it.est).toLocaleString()}</Typography>
+                                        <Typography sx={{ fontSize: '0.76rem', fontWeight: 600, color: it.c }}>{it.act > 0 ? Math.round(it.act).toLocaleString() : '—'}</Typography>
+                                    </Box>
+                                </Box>
+                            ))}
+                            <Divider sx={{ my: 1 }} />
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
+                                <Typography sx={{ fontSize: '0.76rem', fontWeight: 600 }}>Nakhahashiv</Typography>
+                                <Typography sx={{ fontSize: '0.76rem', fontWeight: 700, color: mainPrimaryColor }}>{Math.round(estFull).toLocaleString()}</Typography>
+                            </Box>
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                                <Typography sx={{ fontSize: '0.76rem', fontWeight: 600 }}>Shukayakan</Typography>
+                                <Typography sx={{ fontSize: '0.76rem', fontWeight: 700, color: '#1CA461' }}>{actFull > 0 ? Math.round(actFull).toLocaleString() : '—'}</Typography>
+                            </Box>
+                            {sub && (
+                                <Box sx={{ mt: 1.5, p: 1, bgcolor: 'rgba(0,105,92,0.07)', borderRadius: 1.5, border: '1px solid rgba(0,105,92,0.2)' }}>
+                                    <Typography sx={{ fontSize: '0.7rem', fontWeight: 700, color: '#00695c' }}>Ենթակապալ</Typography>
+                                    {sub.companyName && <Typography sx={{ fontSize: '0.68rem', color: '#6b7280', mt: 0.3 }}>{sub.companyName}</Typography>}
+                                </Box>
+                            )}
+                        </Box>
+                    );
+                })()}
+            </Popover>
             </PageContents>
         );
     }

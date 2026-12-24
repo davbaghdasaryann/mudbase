@@ -1,6 +1,13 @@
 import { Collection, ObjectId } from 'mongodb';
 import { RentayinRow } from './entity_rentayin';
 
+export interface KutakayinSubcontract {
+    rowKey: string;
+    rowName: string;
+    companyId?: string;
+    companyName?: string;
+}
+
 export interface EntityKutakayin {
     _id?: ObjectId;
     accountId?: ObjectId;
@@ -8,6 +15,7 @@ export interface EntityKutakayin {
     estimateId?: ObjectId;
     estimateName?: string;
     rows?: RentayinRow[];
+    subcontracts?: KutakayinSubcontract[];
     deleted?: boolean;
     createdAt?: Date;
     updatedAt?: Date;
