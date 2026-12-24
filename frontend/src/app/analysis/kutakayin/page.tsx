@@ -111,6 +111,7 @@ export default function KutakayinPage() {
     const [savingSubcontracts, setSavingSubcontracts] = useState(false);
     const [subcontractCompanies, setSubcontractCompanies] = useState<{ _id: string; companyName: string; }[]>([]);
     const [cheapestOffers, setCheapestOffers] = useState<{ laborItemId: string; price: number; companyId: string; companyName: string; }[]>([]);
+    const [leftWidth, setLeftWidth] = useState(280);
     const [costTreeAnchor, setCostTreeAnchor] = useState<HTMLElement | null>(null);
     const [costTreeRow, setCostTreeRow] = useState<KutakayinRow | null>(null);
 
@@ -880,8 +881,8 @@ export default function KutakayinPage() {
             <Dialog open={subcontractOpen} onClose={() => setSubcontractOpen(false)} maxWidth='md' fullWidth PaperProps={{ sx: { borderRadius: 2 } }}>
                 <DialogTitle sx={{ pb: 1, fontWeight: 700 }}>{'Ենթակապալ'}</DialogTitle>
                 <DialogContent dividers sx={{ p: 0 }}>
-                    <Box sx={{ display: 'flex', gap: 0, minHeight: 420, maxHeight: 580 }}>
-                        <Box sx={{ flex: '0 0 220px', overflowY: 'auto', borderRight: '1px solid', borderColor: 'divider' }}>
+                    <Box sx={{ display: 'flex', gap: 0, minHeight: 420, maxHeight: 580, overflow: 'hidden' }}>
+                        <Box sx={{ flex: `0 0 ${leftWidth}px`, overflowY: 'auto', minWidth: 140 }}>
                             <Typography variant='body2' sx={{ fontWeight: 600, px: 2, py: 1.5, color: 'text.secondary', borderBottom: '1px solid', borderColor: 'divider', position: 'sticky', top: 0, background: '#fff', zIndex: 1 }}>{'Աշխատանքներ'}</Typography>
                             <List disablePadding>
                                 {subcontractState.map((s, i) => (
@@ -897,7 +898,18 @@ export default function KutakayinPage() {
                                 ))}
                             </List>
                         </Box>
-                        <Box sx={{ flex: 1, overflowY: 'auto', p: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        <Box
+                            sx={{ width: 5, flexShrink: 0, cursor: 'col-resize', bgcolor: '#e8f4f6', '&:hover': { bgcolor: '#00695c', opacity: 0.35 }, transition: 'background-color 0.15s', userSelect: 'none' }}
+                            onMouseDown={e => {
+                                const sx = e.clientX;
+                                const sw = leftWidth;
+                                const onMove = (ev: MouseEvent) => setLeftWidth(Math.max(140, Math.min(500, sw + ev.clientX - sx)));
+                                const onUp = () => { document.removeEventListener('mousemove', onMove); document.removeEventListener('mouseup', onUp); };
+                                document.addEventListener('mousemove', onMove);
+                                document.addEventListener('mouseup', onUp);
+                            }}
+                        />
+                        <Box sx={{ flex: 1, overflowY: 'auto', p: 2, display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
                             {subcontractState.filter(s => s.checked).length === 0 ? (
                                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, mt: 6 }}>
                                     <Typography variant='body2' color='text.secondary' sx={{ textAlign: 'center' }}>{'Ընտրել Աշխատանքներ'}</Typography>
@@ -908,25 +920,25 @@ export default function KutakayinPage() {
                                 return (
                                     <Box key={s.rowKey} sx={{ p: 1.5, border: '1px solid #e0f2f1', borderRadius: 2, bgcolor: '#f9fefd' }}>
                                         <Typography variant='body2' sx={{ fontWeight: 600, mb: 1.5, fontSize: '0.8rem', color: '#00695c' }}>{s.rowName}</Typography>
-                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5 }}>
+                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5, flexWrap: 'wrap' }}>
                                             <TextField
                                                 type='number'
                                                 size='small'
-                                                label={'Քանակ'}
+                                                label={'Ենթակապալ Ծավալ'}
                                                 value={s.volume}
                                                 onChange={e => {
                                                     const v = parseFloat(e.target.value);
                                                     if (!isNaN(v) && v > 0) setSubcontractState(prev => prev.map((p, j) => j === idx ? { ...p, volume: v } : p));
                                                 }}
                                                 inputProps={{ min: 0.001, step: 0.001 }}
-                                                sx={{ width: 110, '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+                                                sx={{ width: 120, '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
                                             />
-                                            <Typography sx={{ fontSize: '0.76rem', color: '#6b7280', minWidth: 24 }}>{s.unitSymbol}</Typography>
+                                            <Typography sx={{ fontSize: '0.76rem', color: '#9ca3af', whiteSpace: 'nowrap' }}>/ {s.rowQuantity.toLocaleString()} {s.unitSymbol}</Typography>
                                             {best && (
                                                 <Chip
                                                     size='small'
                                                     label={`Լավագույն գին: ${best.price.toLocaleString()} AMD — ${best.companyName}`}
-                                                    sx={{ bgcolor: '#e8f5e9', color: '#2e7d32', fontSize: '0.68rem', height: 'auto', flex: 1, '& .MuiChip-label': { whiteSpace: 'normal', py: 0.5, lineHeight: 1.4 } }}
+                                                    sx={{ bgcolor: '#e8f5e9', color: '#2e7d32', fontSize: '0.68rem', height: 'auto', '& .MuiChip-label': { whiteSpace: 'normal', py: 0.5, lineHeight: 1.4 } }}
                                                 />
                                             )}
                                         </Box>
@@ -951,13 +963,14 @@ export default function KutakayinPage() {
                                             clearOnEscape
                                         />
                                         {best && !s.companyId && !s.companyName && (
-                                            <Typography
-                                                variant='caption'
-                                                sx={{ display: 'block', mt: 0.75, color: '#00897b', cursor: 'pointer', '&:hover': { textDecoration: 'underline' } }}
+                                            <Button
+                                                size='small'
+                                                variant='outlined'
+                                                sx={{ mt: 0.75, fontSize: '0.72rem', borderRadius: 2, color: '#00897b', borderColor: '#b2dfdb', textTransform: 'none', py: 0.25 }}
                                                 onClick={() => setSubcontractState(prev => prev.map((p, j) => j === idx ? { ...p, companyId: best!.companyId, companyName: best!.companyName } : p))}
                                             >
-                                                {'Կիրառել'} {best.companyName}
-                                            </Typography>
+                                                {'Կիրառել'}: {best.companyName}
+                                            </Button>
                                         )}
                                     </Box>
                                 );
