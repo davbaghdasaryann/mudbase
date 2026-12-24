@@ -315,12 +315,11 @@ export default function KutakayinPage() {
                                                     <th rowSpan={2} style={thStyle({ textAlign: 'center', verticalAlign: 'middle' })}>Միավոր</th>
                                                     <th colSpan={3} style={thStyle({ textAlign: 'center', borderLeft: GSEP, color: mainPrimaryColor })}>Նախահաշիվ</th>
                                                     <th colSpan={3} style={thStyle({ textAlign: 'center', borderLeft: GSEP, color: '#e67e22' })}>Շուկայական արժեք</th>
-                                                
+                                                </tr>
+                                                <tr>
                                                     <th style={thStyle({ textAlign: 'center', fontSize: '0.7rem', color: '#9ca3af', borderLeft: GSEP })}>քանակ</th>
                                                     <th style={thStyle({ textAlign: 'center', fontSize: '0.7rem', color: '#9ca3af' })}>Միավորի արժեք</th>
                                                     <th style={thStyle({ textAlign: 'center', fontSize: '0.7rem', color: '#9ca3af' })}>Ընդհանուր</th>
-                                                </tr>
-                                                <tr>
                                                     <th style={thStyle({ textAlign: 'center', fontSize: '0.7rem', color: '#9ca3af', borderLeft: GSEP })}>քանակ</th>
                                                     <th style={thStyle({ textAlign: 'center', fontSize: '0.7rem', color: '#9ca3af' })}>Միավորի արժեք</th>
                                                     <th style={thStyle({ textAlign: 'center', fontSize: '0.7rem', color: '#9ca3af' })}>Ընդհանուր</th>
