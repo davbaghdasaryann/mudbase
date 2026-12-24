@@ -5,6 +5,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Box, Typography, IconButton, Tooltip, CircularProgress, Tab, Table, TableHead, TableBody, TableRow, TableCell, TextField, Popover, Autocomplete, Button } from '@mui/material';
 import { TabContext, TabList } from '@mui/lab';
 import DriveFileMoveOutlinedIcon from '@mui/icons-material/DriveFileMoveOutlined';
+import NorthEastIcon from '@mui/icons-material/NorthEast';
+import SouthWestIcon from '@mui/icons-material/SouthWest';
+import CheckIcon from '@mui/icons-material/Check';
 import FunctionsIcon from '@mui/icons-material/Functions';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
@@ -377,7 +380,19 @@ export default function KutakayinPage() {
                                                                                     <td style={tdStyle({ textAlign: 'center', color: '#555' })}>{estUnitFull > 0 ? Math.round(estUnitFull).toLocaleString() : '—'}</td>
                                                                                     <td style={tdStyle({ textAlign: 'center', fontWeight: 500, color: '#333' })}>{estTotal > 0 ? Math.round(estTotal).toLocaleString() : '—'}</td>
                                                                                     <td style={tdStyle({ textAlign: 'center', color: '#777', borderLeft: GSEP })}>{row.quantity.toLocaleString()}</td>
-                                                                                    <td style={tdStyle({ textAlign: 'center', color: '#555' })}>{actUnitFull !== null && actUnitFull > 0 ? Math.round(actUnitFull).toLocaleString() : '—'}</td>
+                                                                                    <td style={tdStyle({ textAlign: 'center', color: '#555' })}>
+                                                                                        {actUnitFull !== null && actUnitFull > 0 ? (
+                                                                                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+                                                                                                {Math.round(actUnitFull).toLocaleString()}
+                                                                                                {estUnitFull > 0 && (Math.round(actUnitFull) === Math.round(estUnitFull)
+                                                                                                    ? <CheckIcon sx={{ fontSize: 16, color: 'warning.main' }} />
+                                                                                                    : Math.round(actUnitFull) > Math.round(estUnitFull)
+                                                                                                        ? <NorthEastIcon sx={{ fontSize: 16, color: 'error.main' }} />
+                                                                                                        : <SouthWestIcon sx={{ fontSize: 16, color: 'success.main' }} />
+                                                                                                )}
+                                                                                            </span>
+                                                                                        ) : '—'}
+                                                                                    </td>
                                                                                     <td style={tdStyle({ textAlign: 'center', fontWeight: 500, color: '#333' })}>{actTotal !== null && actTotal > 0 ? Math.round(actTotal).toLocaleString() : '—'}</td>
                                                                                 </tr>
                                                                             );
