@@ -285,20 +285,22 @@ export default function KutakayinPage() {
                                 };
                                 const srcDots: Record<SrcKey, string> = { library: '#5CB8B0', market: '#1CA461', manual: '#F57C00', none: '#9ca3af' };
 
-                                // --- Chart 1: Cost by data source (donut) ---
-                                const costBySrc: Record<SrcKey, number> = { library: 0, market: 0, manual: 0, none: 0 };
+                                // --- Chart 1: Հաշվարկային donut ---
+                                let donutLabor = 0, donutMat = 0;
                                 for (const r of rows) {
-                                    const estCost = (r.estimatedUnitCost + (r.estimatedMaterialUnitCost ?? 0)) * r.quantity;
-                                    const src: SrcKey = (r.unitCostSource === 'library' || r.unitCostSource === 'market' || r.unitCostSource === 'manual') ? r.unitCostSource : 'none';
-                                    costBySrc[src] += estCost;
+                                    const lc = (r.actualUnitCost !== null && r.actualUnitCost > 0) ? r.actualUnitCost : r.estimatedUnitCost;
+                                    donutLabor += lc * r.quantity;
+                                    const mc = r.actualMaterialUnitCost !== null ? r.actualMaterialUnitCost : (r.estimatedMaterialUnitCost ?? 0);
+                                    donutMat += mc * r.quantity;
                                 }
-                                const totalCost = Object.values(costBySrc).reduce((a, b) => a + b, 0);
-                                const donutData = srcKeys
-                                    .filter(k => costBySrc[k] > 0)
-                                    .map(k => ({ key: k, name: srcLabels[k], value: costBySrc[k], pct: totalCost > 0 ? ((costBySrc[k] / totalCost) * 100).toFixed(1) : '0.0' }));
+                                const donutTotal = donutLabor + donutMat;
+                                const donutData = [
+                                    { key: 'labor',     name: t('Labor'),     value: donutLabor, pct: donutTotal > 0 ? ((donutLabor / donutTotal) * 100).toFixed(1) : '0.0', inner: '#FF7043', outer: '#BF360C', dot: '#E64A19' },
+                                    { key: 'materials', name: t('Materials'), value: donutMat,   pct: donutTotal > 0 ? ((donutMat   / donutTotal) * 100).toFixed(1) : '0.0', inner: '#FFB300', outer: '#E65100', dot: '#F57C00' },
+                                ].filter(d => d.value > 0);
                                 const hasDonut = donutData.length > 0;
 
-                                // --- Chart 2: Items by data source (bar) ---
+                                // --- Chart 2: Works by data source ---
                                 const countBySrc: Record<SrcKey, number> = { library: 0, market: 0, manual: 0, none: 0 };
                                 for (const r of rows) {
                                     const src: SrcKey = (r.unitCostSource === 'library' || r.unitCostSource === 'market' || r.unitCostSource === 'manual') ? r.unitCostSource : 'none';
@@ -306,47 +308,80 @@ export default function KutakayinPage() {
                                 }
                                 const totalItems = rows.length;
 
-                                // --- Chart 3: Avg unit price comparison ---
-                                let estWeightedSum = 0, estQtySum = 0, actWeightedSum = 0, actQtySum = 0;
+                                // --- Chart 3: Materials by data source ---
+                                const matCountBySrc: Record<SrcKey, number> = { library: 0, market: 0, manual: 0, none: 0 };
+                                let totalMatItems = 0;
+                                for (const r of rows) {
+                                    const hasMat = (r.estimatedMaterialUnitCost > 0) || (r.actualMaterialUnitCost !== null && r.actualMaterialUnitCost > 0);
+                                    if (hasMat) {
+                                        const src: SrcKey = (r.unitCostSource === 'library' || r.unitCostSource === 'market' || r.unitCostSource === 'manual') ? r.unitCostSource : 'none';
+                                        matCountBySrc[src]++;
+                                        totalMatItems++;
+                                    }
+                                }
+
+                                // --- Chart 4: Cost per 1 m² ---
+                                const area = (detail as any)?.estimateConstructionSurface ?? null;
+                                let estTotal = 0, actTotal = 0, actRowCount = 0;
                                 for (const r of rows) {
                                     const estUnit = r.estimatedUnitCost + (r.estimatedMaterialUnitCost ?? 0);
-                                    if (estUnit > 0) { estWeightedSum += estUnit * r.quantity; estQtySum += r.quantity; }
+                                    estTotal += estUnit * r.quantity;
                                     const actUnit = (r.unitCostSource === 'library' || r.unitCostSource === 'market')
                                         ? (r.actualUnitCost ?? 0) + (r.actualMaterialUnitCost ?? r.estimatedMaterialUnitCost ?? 0)
                                         : r.actualUnitCost;
-                                    if (actUnit !== null && actUnit > 0) { actWeightedSum += actUnit * r.quantity; actQtySum += r.quantity; }
+                                    if (actUnit !== null && actUnit > 0) { actTotal += actUnit * r.quantity; actRowCount++; }
                                 }
-                                const estAvg = estQtySum > 0 ? estWeightedSum / estQtySum : null;
-                                const actAvg = actQtySum > 0 ? actWeightedSum / actQtySum : null;
-                                const priceDiffPct = estAvg && actAvg ? ((actAvg - estAvg) / estAvg) * 100 : null;
-                                const maxAvg = Math.max(estAvg ?? 0, actAvg ?? 0);
+                                const estM2 = area && area > 0 ? estTotal / area : null;
+                                const actM2 = area && area > 0 && actRowCount > 0 ? actTotal / area : null;
+                                const m2DiffPct = estM2 && actM2 ? ((actM2 - estM2) / estM2) * 100 : null;
+                                const maxM2 = Math.max(estM2 ?? estTotal, actM2 !== null ? actM2 : (actTotal > 0 ? actTotal : 0), 1);
+
+                                const renderSrcBars = (counts: Record<SrcKey, number>, total: number) => (
+                                    <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-around', gap: 1 }}>
+                                        {srcKeys.map(k => {
+                                            const [c1, c2] = srcGradients[k];
+                                            const pct = total > 0 ? (counts[k] / total) * 100 : 0;
+                                            return (
+                                                <Box key={k}>
+                                                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
+                                                        <Typography sx={{ fontSize: '0.72rem', fontWeight: 600, color: '#6b7280' }}>{srcLabels[k]}</Typography>
+                                                        <Typography sx={{ fontSize: '0.78rem', fontWeight: 700, background: `linear-gradient(90deg, ${c1}, ${c2})`, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>{counts[k]}</Typography>
+                                                    </Box>
+                                                    <Box sx={{ height: 10, bgcolor: '#f3f4f6', borderRadius: 4, overflow: 'hidden' }}>
+                                                        <Box sx={{ height: '100%', borderRadius: 4, background: `linear-gradient(90deg, ${c1}99, ${c2})`, width: `${pct}%`, transition: 'width 0.4s ease' }} />
+                                                    </Box>
+                                                </Box>
+                                        );
+                                        })}
+                                        <Typography sx={{ fontSize: '0.65rem', color: '#bbb', textAlign: 'right', mt: 0.5 }}>{total} {t('total')}</Typography>
+                                    </Box>
+                                );
 
                                 return (
-                                    <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2, mt: 3, mb: 1 }}>
-
-                                        {/* Chart 1: Cost by data source donut */}
-                                        <Paper elevation={0} sx={{ flex: 1, border: '1px solid #d0f0f4', borderRadius: 3, background: '#fff', minHeight: 230, display: 'flex', flexDirection: 'column', p: 2 }}>
-                                            <Typography variant='caption' sx={{ fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.05em', fontSize: '0.68rem', textAlign: 'center', mb: 0.5, display: 'block' }}>
-                                                {t('Profitability by category')}
-                                            </Typography>
-                                            <Box sx={{ flex: 1, minHeight: 120 }}>
-                                                <ResponsiveContainer width='100%' height={120}>
+                                    <Box sx={{ mt: 3, mb: 1 }}>
+                                        {/* Row 1: Հաշվարկային donut */}
+                                        <Paper elevation={0} sx={{ border: '1px solid #d0f0f4', borderRadius: 3, background: '#fff', mb: 2, p: 2, display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2, alignItems: 'center' }}>
+                                            <Box sx={{ flex: 'none', width: { xs: '100%', sm: 180 }, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                                                <Typography variant='caption' sx={{ fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.05em', fontSize: '0.68rem', textAlign: 'center', mb: 0.5, display: 'block' }}>
+                                                    {'\u0540\u0561\u0577\u057e\u0561\u0580\u056f\u0561\u0575\u056b\u0576'}
+                                                </Typography>
+                                                <ResponsiveContainer width={140} height={120}>
                                                     <PieChart>
                                                         <defs>
-                                                            {srcKeys.map(k => (
-                                                                <radialGradient key={k} id={`kut-donut-${k}`} cx='50%' cy='50%' r='50%'>
-                                                                    <stop offset='0%' stopColor={srcGradients[k][0]} />
-                                                                    <stop offset='100%' stopColor={srcGradients[k][1]} />
+                                                            {donutData.map(d => (
+                                                                <radialGradient key={d.key} id={`kut-act-${d.key}`} cx='50%' cy='50%' r='50%'>
+                                                                    <stop offset='0%' stopColor={d.inner} />
+                                                                    <stop offset='100%' stopColor={d.outer} />
                                                                 </radialGradient>
                                                             ))}
                                                         </defs>
                                                         <Pie
-                                                            data={hasDonut ? donutData : [{ key: 'empty', name: '', value: 1, pct: '0' }]}
+                                                            data={hasDonut ? donutData : [{ key: 'empty', name: '', value: 1, pct: '0', inner: '#f0f0f0', outer: '#f0f0f0', dot: '#f0f0f0' }]}
                                                             cx='50%' cy='50%' innerRadius={32} outerRadius={54}
                                                             paddingAngle={hasDonut ? 2 : 0} dataKey='value' strokeWidth={0} minAngle={hasDonut ? 6 : 0}
                                                         >
-                                                            {hasDonut ? donutData.map(entry => (
-                                                                <Cell key={entry.key} fill={`url(#kut-donut-${entry.key})`} stroke={srcGradients[entry.key as SrcKey][1]} strokeWidth={0.5} />
+                                                            {hasDonut ? donutData.map(d => (
+                                                                <Cell key={d.key} fill={`url(#kut-act-${d.key})`} stroke={d.outer} strokeWidth={0.5} />
                                                             )) : [<Cell key='empty' fill='#f0f0f0' stroke='none' />]}
                                                         </Pie>
                                                         {hasDonut && <RechartsTooltip content={({ active, payload }: any) => {
@@ -355,7 +390,7 @@ export default function KutakayinPage() {
                                                             return (
                                                                 <Paper elevation={3} sx={{ p: 1.5, borderRadius: 2, minWidth: 130 }}>
                                                                     <Typography variant='caption' sx={{ fontWeight: 600, display: 'block', mb: 0.5 }}>{e.name}</Typography>
-                                                                    <Typography variant='body2' sx={{ color: '#00A390' }}>{Math.round(e.value).toLocaleString()} AMD</Typography>
+                                                                    <Typography variant='body2' sx={{ color: '#E64A19' }}>{Math.round(e.value).toLocaleString()} AMD</Typography>
                                                                     <Typography variant='caption' sx={{ color: 'text.secondary' }}>{e.payload.pct}%</Typography>
                                                                 </Paper>
                                                             );
@@ -363,82 +398,84 @@ export default function KutakayinPage() {
                                                     </PieChart>
                                                 </ResponsiveContainer>
                                             </Box>
-                                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, mt: 0.5 }}>
-                                                {srcKeys.filter(k => costBySrc[k] > 0).map(k => (
-                                                    <Box key={k} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                                                        <Box sx={{ width: 8, height: 8, borderRadius: '50%', background: srcDots[k], flexShrink: 0 }} />
-                                                        <Typography variant='caption' sx={{ color: 'text.secondary', fontSize: '0.68rem' }}>
-                                                            {srcLabels[k]} {totalCost > 0 ? `${((costBySrc[k] / totalCost) * 100).toFixed(1)}%` : '—'}
-                                                        </Typography>
-                                                        <Typography variant='caption' sx={{ color: '#aaa', fontSize: '0.65rem', ml: 'auto' }}>
-                                                            {Math.round(costBySrc[k]).toLocaleString()}
-                                                        </Typography>
+                                            <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1.5, justifyContent: 'center' }}>
+                                                {donutData.map(d => (
+                                                    <Box key={d.key}>
+                                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.4 }}>
+                                                            <Box sx={{ width: 10, height: 10, borderRadius: '50%', background: d.dot, flexShrink: 0 }} />
+                                                            <Typography sx={{ fontSize: '0.75rem', fontWeight: 600, color: '#374151' }}>{d.name}</Typography>
+                                                            <Typography sx={{ ml: 'auto', fontSize: '0.72rem', fontWeight: 700, color: d.dot }}>{d.pct}%</Typography>
+                                                        </Box>
+                                                        <Box sx={{ height: 8, bgcolor: '#f3f4f6', borderRadius: 4, overflow: 'hidden' }}>
+                                                            <Box sx={{ height: '100%', borderRadius: 4, background: `linear-gradient(90deg, ${d.inner}99, ${d.outer})`, width: `${d.pct}%`, transition: 'width 0.4s ease' }} />
+                                                        </Box>
+                                                        <Typography sx={{ fontSize: '0.65rem', color: '#9ca3af', textAlign: 'right', mt: 0.3 }}>{Math.round(d.value).toLocaleString()} AMD</Typography>
                                                     </Box>
                                                 ))}
                                             </Box>
                                         </Paper>
+                                        {/* Row 2: 3 charts */}
+                                        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2 }}>
 
-                                        {/* Chart 2: Items by data source bars */}
-                                        <Paper elevation={0} sx={{ flex: 1, border: '1px solid #d0f0f4', borderRadius: 3, background: '#fff', minHeight: 230, display: 'flex', flexDirection: 'column', p: 2 }}>
-                                            <Typography variant='caption' sx={{ fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.05em', fontSize: '0.68rem', textAlign: 'center', mb: 1.5, display: 'block' }}>
-                                                {t('Works by data source')}
-                                            </Typography>
-                                            <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-around', gap: 1 }}>
-                                                {srcKeys.map(k => {
-                                                    const [c1, c2] = srcGradients[k];
-                                                    const pct = totalItems > 0 ? (countBySrc[k] / totalItems) * 100 : 0;
-                                                    return (
-                                                        <Box key={k}>
-                                                            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
-                                                                <Typography sx={{ fontSize: '0.72rem', fontWeight: 600, color: '#6b7280' }}>{srcLabels[k]}</Typography>
-                                                                <Typography sx={{ fontSize: '0.78rem', fontWeight: 700, background: `linear-gradient(90deg, ${c1}, ${c2})`, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>{countBySrc[k]}</Typography>
-                                                            </Box>
-                                                            <Box sx={{ height: 10, bgcolor: '#f3f4f6', borderRadius: 4, overflow: 'hidden' }}>
-                                                                <Box sx={{ height: '100%', borderRadius: 4, background: `linear-gradient(90deg, ${c1}99, ${c2})`, width: `${pct}%`, transition: 'width 0.4s ease' }} />
-                                                            </Box>
-                                                        </Box>
-                                                    );
-                                                })}
-                                                <Typography sx={{ fontSize: '0.65rem', color: '#bbb', textAlign: 'right', mt: 0.5 }}>{totalItems} {t('total')}</Typography>
-                                            </Box>
-                                        </Paper>
+                                            {/* Chart 2: Works by data source */}
+                                            <Paper elevation={0} sx={{ flex: 1, border: '1px solid #d0f0f4', borderRadius: 3, background: '#fff', minHeight: 230, display: 'flex', flexDirection: 'column', p: 2 }}>
+                                                <Typography variant='caption' sx={{ fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.05em', fontSize: '0.68rem', textAlign: 'center', mb: 1.5, display: 'block' }}>
+                                                    {t('Works by data source')}
+                                                </Typography>
+                                                {renderSrcBars(countBySrc, totalItems)}
+                                            </Paper>
 
-                                        {/* Chart 3: Average unit price comparison */}
-                                        <Paper elevation={0} sx={{ flex: 1, border: '1px solid #d0f0f4', borderRadius: 3, background: '#fff', minHeight: 230, display: 'flex', flexDirection: 'column', p: 2 }}>
-                                            <Typography variant='caption' sx={{ fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.05em', fontSize: '0.68rem', textAlign: 'center', mb: 1.5, display: 'block' }}>
-                                                {t('Cost per 1 m²')}
-                                            </Typography>
-                                            {(!estAvg && !actAvg) ? (
-                                                <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                                    <Typography variant='body2' color='text.secondary'>{t('No data')}</Typography>
-                                                </Box>
-                                            ) : (
-                                                <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-around', gap: 1 }}>
-                                                    {([
-                                                        { label: 'Նախահաշիվ', value: estAvg, c1: '#00CCDD', c2: '#00899B', barPct: 100 },
-                                                        { label: 'Շուկայական', value: actAvg, c1: '#4EE89A', c2: '#1CA461', barPct: maxAvg > 0 && actAvg ? Math.min(150, (actAvg / maxAvg) * 100) : 0 },
-                                                    ] as const).map(({ label, value, c1, c2, barPct }) => (
-                                                        <Box key={label}>
-                                                            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
-                                                                <Typography sx={{ fontSize: '0.72rem', fontWeight: 600, color: '#6b7280' }}>{label}</Typography>
-                                                                <Typography sx={{ fontSize: '0.78rem', fontWeight: 700, background: `linear-gradient(90deg, ${c1}, ${c2})`, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-                                                                    {value !== null ? fmtAMD(value) : '—'}
-                                                                </Typography>
-                                                            </Box>
-                                                            <Box sx={{ height: 10, bgcolor: '#f3f4f6', borderRadius: 4, overflow: 'hidden' }}>
-                                                                <Box sx={{ height: '100%', borderRadius: 4, background: `linear-gradient(90deg, ${c1}99, ${c2})`, width: `${value !== null ? Math.min(100, barPct) : 0}%`, transition: 'width 0.4s ease' }} />
-                                                            </Box>
-                                                        </Box>
-                                                    ))}
-                                                    {priceDiffPct !== null && (
-                                                        <Typography sx={{ fontSize: '0.65rem', color: priceDiffPct <= 0 ? '#1CA461' : '#c62828', textAlign: 'right', mt: 0.5, fontWeight: 600 }}>
-                                                            {priceDiffPct >= 0 ? '+' : ''}{priceDiffPct.toFixed(1)}% · {t('market vs estimate')}
-                                                        </Typography>
-                                                    )}
-                                                </Box>
-                                            )}
-                                        </Paper>
+                                            {/* Chart 3: Materials by data source */}
+                                            <Paper elevation={0} sx={{ flex: 1, border: '1px solid #d0f0f4', borderRadius: 3, background: '#fff', minHeight: 230, display: 'flex', flexDirection: 'column', p: 2 }}>
+                                                <Typography variant='caption' sx={{ fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.05em', fontSize: '0.68rem', textAlign: 'center', mb: 1.5, display: 'block' }}>
+                                                    {t('Materials by data source')}
+                                                </Typography>
+                                                {totalMatItems === 0 ? (
+                                                    <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                                        <Typography variant='body2' color='text.secondary'>{t('No data')}</Typography>
+                                                    </Box>
+                                                ) : renderSrcBars(matCountBySrc, totalMatItems)}
+                                            </Paper>
 
+                                            {/* Chart 4: Cost per 1 m² */}
+                                            <Paper elevation={0} sx={{ flex: 1, border: '1px solid #d0f0f4', borderRadius: 3, background: '#fff', minHeight: 230, display: 'flex', flexDirection: 'column', p: 2 }}>
+                                                <Typography variant='caption' sx={{ fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.05em', fontSize: '0.68rem', textAlign: 'center', mb: 1.5, display: 'block' }}>
+                                                    {t('Cost per 1 m²')}
+                                                </Typography>
+                                                {(!estTotal && !actTotal) ? (
+                                                    <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                                        <Typography variant='body2' color='text.secondary'>{t('No data')}</Typography>
+                                                    </Box>
+                                                ) : (
+                                                    <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-around', gap: 1 }}>
+                                                        {[{ label: t('Estimate'), value: estM2 ?? (estTotal > 0 ? estTotal : null), c1: '#00CCDD', c2: '#00899B', barPct: 100 },
+                                                          { label: t('Market'),   value: actM2 ?? (actTotal > 0 ? actTotal : null), c1: '#4EE89A', c2: '#1CA461', barPct: maxM2 > 0 && (actM2 ?? actTotal) > 0 ? Math.min(100, ((actM2 ?? actTotal) / maxM2) * 100) : 0 },
+                                                        ].map(({ label, value, c1, c2, barPct }) => (
+                                                            <Box key={label}>
+                                                                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
+                                                                    <Typography sx={{ fontSize: '0.72rem', fontWeight: 600, color: '#6b7280' }}>{label}</Typography>
+                                                                    <Typography sx={{ fontSize: '0.78rem', fontWeight: 700, background: `linear-gradient(90deg, ${c1}, ${c2})`, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+                                                                        {value !== null ? (area ? fmtAMD(value) + ' / m²' : fmtAMD(value)) : '—'}
+                                                                    </Typography>
+                                                                </Box>
+                                                                <Box sx={{ height: 10, bgcolor: '#f3f4f6', borderRadius: 4, overflow: 'hidden' }}>
+                                                                    <Box sx={{ height: '100%', borderRadius: 4, background: `linear-gradient(90deg, ${c1}99, ${c2})`, width: `${value !== null ? barPct : 0}%`, transition: 'width 0.4s ease' }} />
+                                                                </Box>
+                                                            </Box>
+                                                        ))}
+                                                        {m2DiffPct !== null && (
+                                                            <Typography sx={{ fontSize: '0.65rem', color: m2DiffPct <= 0 ? '#1CA461' : '#c62828', textAlign: 'right', mt: 0.5, fontWeight: 600 }}>
+                                                                {m2DiffPct >= 0 ? '+' : ''}{m2DiffPct.toFixed(1)}%
+                                                            </Typography>
+                                                        )}
+                                                        {!area && estTotal > 0 && (
+                                                            <Typography sx={{ fontSize: '0.65rem', color: '#bbb', textAlign: 'right', mt: 0.5 }}>{t('Based on estimate area')}</Typography>
+                                                        )}
+                                                    </Box>
+                                                )}
+                                            </Paper>
+
+                                        </Box>
                                     </Box>
                                 );
                             })()}
