@@ -58,8 +58,10 @@ interface GroupedMaterial { materialItemId: string; materialFullCode: string; ma
 interface SubcontractItem {
     rowKey: string;
     rowName: string;
+    volume?: number;
     companyId?: string;
     companyName?: string;
+    unitPrice?: number;
 }
 
 interface KutakayinRecord {
@@ -105,9 +107,10 @@ export default function KutakayinPage() {
     const [moveSection, setMoveSection] = useState('');
     const [moveSubsection, setMoveSubsection] = useState('');
     const [subcontractOpen, setSubcontractOpen] = useState(false);
-    const [subcontractState, setSubcontractState] = useState<{ rowKey: string; rowName: string; checked: boolean; companyId: string; companyName: string; }[]>([]);
+    const [subcontractState, setSubcontractState] = useState<{ rowKey: string; rowName: string; rowQuantity: number; unitSymbol: string; laborItemId: string; checked: boolean; volume: number; companyId: string; companyName: string; }[]>([]);
     const [savingSubcontracts, setSavingSubcontracts] = useState(false);
     const [subcontractCompanies, setSubcontractCompanies] = useState<{ _id: string; companyName: string; }[]>([]);
+    const [cheapestOffers, setCheapestOffers] = useState<{ laborItemId: string; price: number; companyId: string; companyName: string; }[]>([]);
     const [costTreeAnchor, setCostTreeAnchor] = useState<HTMLElement | null>(null);
     const [costTreeRow, setCostTreeRow] = useState<KutakayinRow | null>(null);
 
@@ -230,7 +233,17 @@ export default function KutakayinPage() {
         const st = (detail.rows ?? []).map(r => {
             const key = r.estimateRowId ?? r.laborItemId;
             const ex = existing.find(e => e.rowKey === key);
-            return { rowKey: key, rowName: r.laborOfferItemName, checked: !!ex, companyId: ex?.companyId ?? '', companyName: ex?.companyName ?? '' };
+            return {
+                rowKey: key,
+                rowName: r.laborOfferItemName,
+                rowQuantity: r.quantity,
+                unitSymbol: r.unitSymbol ?? '',
+                laborItemId: r.laborItemId,
+                checked: !!ex,
+                volume: ex?.volume ?? r.quantity,
+                companyId: ex?.companyId ?? '',
+                companyName: ex?.companyName ?? '',
+            };
         });
         setSubcontractState(st);
         if (subcontractCompanies.length === 0) {
@@ -238,6 +251,13 @@ export default function KutakayinPage() {
                 .then(d => setSubcontractCompanies(d ?? []))
                 .catch(() => {});
         }
+        setCheapestOffers([]);
+        Api.requestSession<{ laborItemId: string; price: number; companyId: string; companyName: string; }[]>({
+            command: 'kutakayin/cheapest_offers',
+            args: { id: detail._id },
+        })
+            .then(d => setCheapestOffers(d ?? []))
+            .catch(() => {});
         setSubcontractOpen(true);
     };
 
@@ -246,7 +266,12 @@ export default function KutakayinPage() {
         setSavingSubcontracts(true);
         const subcontracts: SubcontractItem[] = subcontractState
             .filter(s => s.checked)
-            .map(s => ({ rowKey: s.rowKey, rowName: s.rowName, ...(s.companyId ? { companyId: s.companyId, companyName: s.companyName } : {}) }));
+            .map(s => ({
+                rowKey: s.rowKey,
+                rowName: s.rowName,
+                volume: s.volume,
+                ...(s.companyId ? { companyId: s.companyId, companyName: s.companyName } : s.companyName ? { companyName: s.companyName } : {}),
+            }));
         try {
             await Api.requestSession({ command: 'kutakayin/update_subcontracts', args: { id: detail._id }, values: { subcontracts } });
             setDetail(prev => prev ? { ...prev, subcontracts } : prev);
@@ -855,41 +880,85 @@ export default function KutakayinPage() {
             <Dialog open={subcontractOpen} onClose={() => setSubcontractOpen(false)} maxWidth='md' fullWidth PaperProps={{ sx: { borderRadius: 2 } }}>
                 <DialogTitle sx={{ pb: 1, fontWeight: 700 }}>{'Ենթակապալ'}</DialogTitle>
                 <DialogContent dividers sx={{ p: 0 }}>
-                    <Box sx={{ display: 'flex', gap: 0, minHeight: 400, maxHeight: 560 }}>
-                        <Box sx={{ flex: 1, overflowY: 'auto', borderRight: '1px solid', borderColor: 'divider' }}>
-                            <Typography variant='body2' sx={{ fontWeight: 600, px: 2, py: 1.5, color: 'text.secondary', borderBottom: '1px solid', borderColor: 'divider', position: 'sticky', top: 0, background: '#fff', zIndex: 1 }}>Աshxatankner</Typography>
+                    <Box sx={{ display: 'flex', gap: 0, minHeight: 420, maxHeight: 580 }}>
+                        <Box sx={{ flex: '0 0 220px', overflowY: 'auto', borderRight: '1px solid', borderColor: 'divider' }}>
+                            <Typography variant='body2' sx={{ fontWeight: 600, px: 2, py: 1.5, color: 'text.secondary', borderBottom: '1px solid', borderColor: 'divider', position: 'sticky', top: 0, background: '#fff', zIndex: 1 }}>{'Աշխատանքներ'}</Typography>
                             <List disablePadding>
                                 {subcontractState.map((s, i) => (
                                     <React.Fragment key={s.rowKey}>
                                         <ListItem disablePadding>
                                             <ListItemButton onClick={() => setSubcontractState(prev => prev.map((p, j) => j === i ? { ...p, checked: !p.checked } : p))} sx={{ px: 2, py: 1 }}>
                                                 <Checkbox checked={s.checked} size='small' sx={{ mr: 1, color: '#00695c', '&.Mui-checked': { color: '#00695c' } }} />
-                                                <ListItemText primary={s.rowName} primaryTypographyProps={{ variant: 'body2', sx: { fontWeight: s.checked ? 600 : 400 } }} />
+                                                <ListItemText primary={s.rowName} primaryTypographyProps={{ variant: 'body2', sx: { fontWeight: s.checked ? 600 : 400, fontSize: '0.78rem' } }} />
                                             </ListItemButton>
                                         </ListItem>
                                         <Divider />
                                     </React.Fragment>
                                 ))}
-            </List>
+                            </List>
                         </Box>
                         <Box sx={{ flex: 1, overflowY: 'auto', p: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                            <Typography variant='body2' sx={{ fontWeight: 600, color: 'text.secondary', mb: 0.5 }}>Կarperiընtrker (kamashakayin)</Typography>
                             {subcontractState.filter(s => s.checked).length === 0 ? (
-                                <Typography variant='body2' color='text.secondary' sx={{ mt: 2, textAlign: 'center' }}>Nshel ashxatankner kaycer ktsnven aystegh</Typography>
-                            ) : subcontractState.filter(s => s.checked).map((s, _i) => {
+                                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, mt: 6 }}>
+                                    <Typography variant='body2' color='text.secondary' sx={{ textAlign: 'center' }}>{'Ընտրել Աշխատանքներ'}</Typography>
+                                </Box>
+                            ) : subcontractState.filter(s => s.checked).map((s) => {
                                 const idx = subcontractState.findIndex(p => p.rowKey === s.rowKey);
+                                const best = cheapestOffers.find(o => o.laborItemId === s.laborItemId);
                                 return (
                                     <Box key={s.rowKey} sx={{ p: 1.5, border: '1px solid #e0f2f1', borderRadius: 2, bgcolor: '#f9fefd' }}>
-                                        <Typography variant='body2' sx={{ fontWeight: 600, mb: 1, fontSize: '0.78rem', color: '#00695c' }}>{s.rowName}</Typography>
+                                        <Typography variant='body2' sx={{ fontWeight: 600, mb: 1.5, fontSize: '0.8rem', color: '#00695c' }}>{s.rowName}</Typography>
+                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5 }}>
+                                            <TextField
+                                                type='number'
+                                                size='small'
+                                                label={'Քանակ'}
+                                                value={s.volume}
+                                                onChange={e => {
+                                                    const v = parseFloat(e.target.value);
+                                                    if (!isNaN(v) && v > 0) setSubcontractState(prev => prev.map((p, j) => j === idx ? { ...p, volume: v } : p));
+                                                }}
+                                                inputProps={{ min: 0.001, step: 0.001 }}
+                                                sx={{ width: 110, '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+                                            />
+                                            <Typography sx={{ fontSize: '0.76rem', color: '#6b7280', minWidth: 24 }}>{s.unitSymbol}</Typography>
+                                            {best && (
+                                                <Chip
+                                                    size='small'
+                                                    label={`Լավագույն գին: ${best.price.toLocaleString()} AMD — ${best.companyName}`}
+                                                    sx={{ bgcolor: '#e8f5e9', color: '#2e7d32', fontSize: '0.68rem', height: 'auto', flex: 1, '& .MuiChip-label': { whiteSpace: 'normal', py: 0.5, lineHeight: 1.4 } }}
+                                                />
+                                            )}
+                                        </Box>
                                         <Autocomplete
+                                            freeSolo
                                             options={subcontractCompanies}
-                                            getOptionLabel={opt => opt.companyName}
-                                            value={subcontractCompanies.find(c => String(c._id) === s.companyId) ?? null}
-                                            onChange={(_, v) => setSubcontractState(prev => prev.map((p, j) => j === idx ? { ...p, companyId: v ? String(v._id) : '', companyName: v ? v.companyName : '' } : p))}
-                                            renderInput={params => <TextField {...params} size='small' label='Karpa (kamashakayin)' placeholder='Chpaymanavorel...' />}
-                                            sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+                                            getOptionLabel={opt => typeof opt === 'string' ? opt : opt.companyName}
+                                            value={subcontractCompanies.find(c => String(c._id) === s.companyId) ?? (s.companyName || null)}
+                                            onChange={(_, v) => {
+                                                if (v === null) {
+                                                    setSubcontractState(prev => prev.map((p, j) => j === idx ? { ...p, companyId: '', companyName: '' } : p));
+                                                } else if (typeof v === 'string') {
+                                                    setSubcontractState(prev => prev.map((p, j) => j === idx ? { ...p, companyId: '', companyName: v } : p));
+                                                } else {
+                                                    setSubcontractState(prev => prev.map((p, j) => j === idx ? { ...p, companyId: String((v as any)._id), companyName: (v as any).companyName } : p));
+                                                }
+                                            }}
+                                            onInputChange={(_, v, reason) => {
+                                                if (reason === 'input') setSubcontractState(prev => prev.map((p, j) => j === idx ? { ...p, companyId: '', companyName: v } : p));
+                                            }}
+                                            renderInput={params => <TextField {...params} size='small' label={'Կազմակերպություն'} sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }} />}
                                             clearOnEscape
                                         />
+                                        {best && !s.companyId && !s.companyName && (
+                                            <Typography
+                                                variant='caption'
+                                                sx={{ display: 'block', mt: 0.75, color: '#00897b', cursor: 'pointer', '&:hover': { textDecoration: 'underline' } }}
+                                                onClick={() => setSubcontractState(prev => prev.map((p, j) => j === idx ? { ...p, companyId: best!.companyId, companyName: best!.companyName } : p))}
+                                            >
+                                                {'Կիրառել'} {best.companyName}
+                                            </Typography>
+                                        )}
                                     </Box>
                                 );
                             })}
@@ -897,10 +966,10 @@ export default function KutakayinPage() {
                     </Box>
                 </DialogContent>
                 <DialogActions sx={{ px: 3, py: 2, gap: 1 }}>
-                    <Button onClick={() => setSubcontractOpen(false)} sx={{ color: '#00695c' }}>Lratsnel</Button>
+                    <Button onClick={() => setSubcontractOpen(false)} sx={{ color: '#00695c' }}>{'Չեղարկել'}</Button>
                     <Button variant='contained' onClick={saveSubcontracts} disabled={savingSubcontracts}
                         sx={{ borderRadius: '20px', px: 3, bgcolor: '#00695c', '&:hover': { bgcolor: '#004d40' } }}>
-                        {savingSubcontracts ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : 'Pahel'}
+                        {savingSubcontracts ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : 'Պահպանել'}
                     </Button>
                 </DialogActions>
             </Dialog>
