@@ -98,10 +98,11 @@ export default function UserSignUpPageCompany() {
 
     return (
         <F.PageFormDialog
+            key={accountType}
             type='confirm'
             title={accountType === 'company' ? 'Create company' : 'Create account'}
             form={form}
-            size='lg'
+            size={accountType === 'company' ? 'lg' : 'sm'}
             onSubmit={onSubmit}
             onClose={() => router.replace('/')}
             loading={busy}
