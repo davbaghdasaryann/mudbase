@@ -164,6 +164,7 @@ export default function MainNavigation(props: PageContentsProps) {
 
 function useMainNavigation() {
     const [nav, setNav] = React.useState<Navigation>([]);
+    const [accountType, setAccountType] = React.useState<string>('company');
 
     const { t, i18n } = useTranslation();
     const [currentLanguage, setCurrentLanguage] = React.useState(i18n.language);
@@ -180,7 +181,17 @@ function useMainNavigation() {
     }, [i18n]);
 
     React.useEffect(() => {
+        if (!session?.user) return;
+        import('api').then(Api =>
+            Api.requestSession<{ signupAccountType?: string }>({ command: 'profile/get' })
+                .then(profile => { if (profile?.signupAccountType) setAccountType(profile.signupAccountType); })
+                .catch(() => {})
+        );
+    }, [session?.user]);
+
+    React.useEffect(() => {
         let navigation: Navigation = [];
+        const isIndividual = accountType === 'individual';
 
         if (session?.user && permissionsSet?.has('DASH_USE')) {
             navigation.push({
@@ -214,17 +225,21 @@ function useMainNavigation() {
             });
         }
 
-        navigation.push({
-            segment: 'catalog',
-            title: t('Catalogs'),
-            icon: <DatasetIcon />,
-        });
+        if (!isIndividual) {
+            navigation.push({
+                segment: 'catalog',
+                title: t('Catalogs'),
+                icon: <DatasetIcon />,
+            });
+        }
 
-        navigation.push({
-            segment: 'personnel-bank',
-            title: t('Personnel Bank'),
-            icon: <WorkIcon />,
-        });
+        if (!isIndividual) {
+            navigation.push({
+                segment: 'personnel-bank',
+                title: t('Personnel Bank'),
+                icon: <WorkIcon />,
+            });
+        }
 
         navigation.push({
             segment: 'shop',
@@ -243,12 +258,13 @@ function useMainNavigation() {
                 icon: <CalculateIcon />,
             });
 
-            navigation.push({
-                segment: 'invites',
-                title: t('Invites'),
-                // icon: <MailLockIcon />,
-                icon: <ContactMailIcon />,
-            });
+            if (!isIndividual) {
+                navigation.push({
+                    segment: 'invites',
+                    title: t('Invites'),
+                    icon: <ContactMailIcon />,
+                });
+            }
 
             navigation.push({
                 segment: 'offers',
@@ -276,7 +292,7 @@ function useMainNavigation() {
         // },
 
         setNav(navigation);
-    }, [currentLanguage]);
+    }, [currentLanguage, accountType]);
 
     return { nav };
 }
