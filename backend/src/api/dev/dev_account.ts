@@ -9,7 +9,7 @@ registerHandlerSession('dev', 'fetch_accounts', async (req, res, session) => {
    // throw new Error(req.t('validate.material_id'));
     let accounts = Db.getAccountsCollection();
 
-    let data = await accounts.find().toArray();
+    let data = await accounts.find({ isDeleted: { $ne: true } }).toArray();
 
     respondJsonData(res, data);
 });
