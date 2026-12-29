@@ -224,6 +224,7 @@ export default function DevPageAccounts() {
                         // { field: 'country', headerName: 'Country', headerAlign: 'left', width: 150, disableColumnMenu: true },
                         // { field: 'region', headerName: 'Region', headerAlign: 'left', width: 150, disableColumnMenu: true },
                         { field: 'companyName', headerName: 'Company Name', minWidth: 200, flex: 1 },
+                        { field: 'accountType', headerName: 'Type', width: 110, renderCell: (p: any) => p.value === 'individual' ? <span style={{ background: '#e3f2fd', color: '#1565c0', borderRadius: 4, padding: '2px 8px', fontSize: '0.75rem', fontWeight: 600 }}>Individual</span> : <span style={{ background: '#e8f5e9', color: '#2e7d32', borderRadius: 4, padding: '2px 8px', fontSize: '0.75rem', fontWeight: 600 }}>Company</span> },
                         // { field: 'lawAddress', headerName: 'Legal Address', headerAlign: 'left', minWidth: 250, disableColumnMenu:true },
                         // { field: 'address', headerName: 'Address', headerAlign: 'left', minWidth: 250, disableColumnMenu:true },
                         // { field: 'tin', headerName: 'TIN', headerAlign: 'left', width: 150, disableColumnMenu:true },

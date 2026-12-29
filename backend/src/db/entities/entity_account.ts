@@ -31,7 +31,7 @@ export interface EntityAccount {
 
     companyLogo?: string;
 
-    // accountType?: string;
+    accountType?: 'company' | 'individual';
     accountActivity?: AccountActivity[];
 
     isActive: boolean;
