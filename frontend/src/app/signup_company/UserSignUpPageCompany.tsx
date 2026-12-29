@@ -21,9 +21,14 @@ export default function UserSignUpPageCompany() {
     const form = F.useInputForm();
     const [signUpComplete, setSignUpComplete] = React.useState(false);
     const [busy, setBusy] = React.useState(false);
-    const [accountType, setAccountType] = React.useState<AccountType>(() => {
-        try { return (localStorage.getItem(LS_KEY) as AccountType) || 'company'; } catch (_) { return 'company'; }
-    });
+    const [accountType, setAccountType] = React.useState<AccountType>('company');
+
+    React.useEffect(() => {
+        try {
+            const stored = localStorage.getItem(LS_KEY) as AccountType;
+            if (stored === 'individual' || stored === 'company') setAccountType(stored);
+        } catch (_) {}
+    }, []);
     const [selected, setSelected] = React.useState<string[]>([]);
     const selectedRef = React.useRef<string[]>(selected);
     const [activityError, setActivityError] = React.useState(false);
