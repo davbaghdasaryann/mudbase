@@ -19,7 +19,11 @@ registerApiPublic('signup/email_verify', async (req, res) => {
     let pendingUserInfo = await pendingUsers.findOne({ emailVerificationId: emailVerificationId });
     log_.info('pendingUserInfo', pendingUserInfo,)
     verify(pendingUserInfo, 'No such user found. Please check your link.')
-    verify(!pendingUserInfo?.emailVerified, 'You have already passed verification. Please log in.')
+
+    // Already verified — return success silently (page may call twice on load)
+    if (pendingUserInfo.emailVerified) {
+        return respondJsonData(res, { verified: 1 });
+    }
 
     await pendingUsers.updateOne({ emailVerificationId: emailVerificationId }, { $set: { emailVerified: true } });
 
