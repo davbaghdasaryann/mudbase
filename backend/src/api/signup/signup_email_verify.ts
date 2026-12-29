@@ -19,14 +19,9 @@ registerApiPublic('signup/email_verify', async (req, res) => {
     let pendingUserInfo = await pendingUsers.findOne({ emailVerificationId: emailVerificationId });
     log_.info('pendingUserInfo', pendingUserInfo,)
     verify(pendingUserInfo, 'No such user found. Please check your link.')
-    verify(!pendingUserInfo?.emailVerified, 'You have already passed verification')
+    verify(!pendingUserInfo?.emailVerified, 'You have already passed verification. Please log in.')
 
-    await pendingUsers.deleteOne({emailVerificationId: emailVerificationId});
-
-
-    //let pendingUser = await pendingUsers.updateOne({ emailVerificationId: emailVerificationId }, { $set: { emailVerified: true } });
-
-    // let usersCollection = Db.getUsersCollection();
+    await pendingUsers.updateOne({ emailVerificationId: emailVerificationId }, { $set: { emailVerified: true } });
 
     const newUserData = {
         email: pendingUserInfo!.email,
