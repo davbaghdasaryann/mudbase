@@ -22,10 +22,12 @@ export default function UserSignUpPageCompany() {
     const [signUpComplete, setSignUpComplete] = React.useState(false);
     const [busy, setBusy] = React.useState(false);
     const [accountType, setAccountType] = React.useState<AccountType>('company');
+    const [userEmail, setUserEmail] = React.useState<string>('');
 
     React.useEffect(() => {
-        Api.requestSession<{ signupAccountType?: string }>({ command: 'profile/get' })
+        Api.requestSession<{ signupAccountType?: string; email?: string }>({ command: 'profile/get' })
             .then(profile => {
+                if (profile?.email) setUserEmail(profile.email);
                 const t = profile?.signupAccountType;
                 if (t === 'individual' || t === 'company') setAccountType(t);
                 else {
@@ -139,6 +141,7 @@ export default function UserSignUpPageCompany() {
                 </>
             ) : (
                 <>
+                    <F.InputText id='email' label='Email' xsMax validate='email' value={userEmail} readonly />
                     <F.InputText id='phoneNumber' label='Phone Number' xsMax validate='tel' />
                 </>
             )}
