@@ -60,7 +60,7 @@ export default function UserSignUpPagePassword() {
 
             await Api.requestPublic({
                 command: 'signup/submit',
-                json: { email: evt.data.email, firstName: evt.data.firstName, lastName: evt.data.lastName, password },
+                json: { email: evt.data.email, firstName: evt.data.firstName, lastName: evt.data.lastName, password, accountType },
             });
             setSignUpComplete(true);
         } finally {

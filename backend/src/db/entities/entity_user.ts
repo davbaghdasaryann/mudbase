@@ -31,6 +31,8 @@ export interface EntityUser {
     whoSentInvite?: ObjectId;
     sentInviteAt?: Date;
     acceptInviteAt?: Date;
+
+    signupAccountType?: 'company' | 'individual';
 }
 
 // const TEST_USER_IDS = [

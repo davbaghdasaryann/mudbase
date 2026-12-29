@@ -24,10 +24,23 @@ export default function UserSignUpPageCompany() {
     const [accountType, setAccountType] = React.useState<AccountType>('company');
 
     React.useEffect(() => {
-        try {
-            const stored = localStorage.getItem(LS_KEY) as AccountType;
-            if (stored === 'individual' || stored === 'company') setAccountType(stored);
-        } catch (_) {}
+        Api.requestSession<{ signupAccountType?: string }>({ command: 'profile/get' })
+            .then(profile => {
+                const t = profile?.signupAccountType;
+                if (t === 'individual' || t === 'company') setAccountType(t);
+                else {
+                    try {
+                        const stored = localStorage.getItem(LS_KEY) as AccountType;
+                        if (stored === 'individual' || stored === 'company') setAccountType(stored);
+                    } catch (_) {}
+                }
+            })
+            .catch(() => {
+                try {
+                    const stored = localStorage.getItem(LS_KEY) as AccountType;
+                    if (stored === 'individual' || stored === 'company') setAccountType(stored);
+                } catch (_) {}
+            });
     }, []);
     const [selected, setSelected] = React.useState<string[]>([]);
     const selectedRef = React.useRef<string[]>(selected);

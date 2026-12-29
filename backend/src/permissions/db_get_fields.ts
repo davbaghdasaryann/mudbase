@@ -194,10 +194,11 @@ export const getAccountUpdateFields = () => [
 
 export const getProfileFetchFields = () => [
     Fields.UserEmail,
-    Fields.UserFirstName, 
+    Fields.UserFirstName,
     Fields.UserLastName,
     Fields.UserMiddleName,
     Fields.UserPhoneNumber,
+    'signupAccountType',
 ];
 
 export const getUserProfileFetchFields = () => [

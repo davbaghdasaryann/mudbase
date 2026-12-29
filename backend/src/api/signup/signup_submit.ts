@@ -44,6 +44,11 @@ registerApiPublic('signup/submit', async (req, res) => {
     pendingUser.emailVerificationId = generateInvitationId();
     pendingUser.emailVerified = false;
 
+    const bodyAny = req.body as any;
+    if (bodyAny.accountType === 'individual' || bodyAny.accountType === 'company') {
+        (pendingUser as any).signupAccountType = bodyAny.accountType;
+    }
+
     let result = await pendingUsers.insertOne(pendingUser);
 
     let linkUrl = `${config_.auth.frontUrl}/auth/email_verification?emailVerificationId=${pendingUser.emailVerificationId}`;

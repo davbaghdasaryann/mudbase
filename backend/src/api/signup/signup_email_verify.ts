@@ -33,6 +33,7 @@ registerApiPublic('signup/email_verify', async (req, res) => {
         ...(pendingUserInfo?.firstName && { firstName: pendingUserInfo.firstName }),
         ...(pendingUserInfo?.lastName && { lastName: pendingUserInfo.lastName }),
         ...(pendingUserInfo?.phoneNumber && { phoneNumber: pendingUserInfo.phoneNumber }),
+        ...((pendingUserInfo as any)?.signupAccountType && { signupAccountType: (pendingUserInfo as any).signupAccountType }),
         permissions: '',
         isActive: true
     };
