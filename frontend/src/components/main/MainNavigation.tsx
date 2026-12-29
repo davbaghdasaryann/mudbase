@@ -182,11 +182,11 @@ function useMainNavigation() {
     }, [i18n]);
 
     React.useEffect(() => {
-        if (!session?.user) return;
+        if (status !== 'authenticated') return;
         Api.requestSession<{ accountType?: string }>({ command: 'profile/get_account' })
             .then(account => { if (account?.accountType) setAccountType(account.accountType); })
             .catch(() => {});
-    }, [session?.user]);
+    }, [status]);
 
     React.useEffect(() => {
         let navigation: Navigation = [];
