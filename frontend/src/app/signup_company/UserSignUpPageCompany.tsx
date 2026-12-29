@@ -26,6 +26,7 @@ export default function UserSignUpPageCompany() {
     });
     const [selected, setSelected] = React.useState<string[]>([]);
     const selectedRef = React.useRef<string[]>(selected);
+    const [activityError, setActivityError] = React.useState(false);
 
     const handleActivityChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const value = event.target.value;
@@ -53,7 +54,9 @@ export default function UserSignUpPageCompany() {
             if (accountType === 'individual') {
                 await Api.requestSession({ command: 'signup/individual', json: evt.data });
             } else {
-                if (selectedRef.current.length === 0 || !evt.isData()) { setBusy(false); return; }
+                if (selectedRef.current.length === 0) { setActivityError(true); setBusy(false); return; }
+                if (!evt.isData()) { setBusy(false); return; }
+                setActivityError(false);
                 await Api.requestSession({ command: 'signup/company', json: { ...evt.data, accountActivity: selectedRef.current } });
             }
             try { localStorage.removeItem(LS_KEY); } catch (_) {}
@@ -97,9 +100,9 @@ export default function UserSignUpPageCompany() {
                     <F.InputText id='address' label='Activity Address' xsThird />
                     <F.InputText id='email' label='Email' xsThird validate='email' required />
                     <F.InputText id='website' label='Website' xsThird />
-                    <FormControl component='fieldset' sx={{ mt: 2, width: '100%' }}>
-                        <FormLabel component='legend' sx={{ color: 'text.primary', '&.Mui-focused': { color: 'text.primary' } }}>
-                            {t('Choose Activities')}
+                    <FormControl component='fieldset' sx={{ mt: 2, width: '100%' }} error={activityError}>
+                        <FormLabel component='legend' sx={{ color: activityError ? 'error.main' : 'text.primary', '&.Mui-focused': { color: 'text.primary' } }}>
+                            {t('Choose Activities')} *{activityError && <span style={{ marginLeft: 8, fontSize: '0.8rem' }}>{t('Please select at least one activity')}</span>}
                         </FormLabel>
                         <Box display='flex' flexWrap='wrap'>
                             {accountActivities.map(activity => (
