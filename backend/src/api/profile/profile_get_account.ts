@@ -10,6 +10,7 @@ registerApiSession('profile/get_account', async (req, res, session) => {
     let account: Db.EntityAccount = {} as Db.EntityAccount;
     account = await accounts.findOne({ _id: session.mongoAccountId }) as Db.EntityAccount;
 
+    log_.info('profile/get_account accountType:', account?.accountType, 'accountId:', session.mongoAccountId);
 
     respondJsonData(res, account);
 });

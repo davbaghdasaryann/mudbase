@@ -45,6 +45,7 @@ import {PageContentsProps} from '../PageContents';
 import {useTranslation} from 'react-i18next';
 import Env from '../../env';
 import {usePermissions} from '../../api/auth';
+import * as Api from 'api';
 import {isPathnameEqual} from '../../lib/urllib';
 import ImgElement from '../../tsui/DomElements/ImgElement';
 import {facebookUrl, instagramUrl, telegramUrl, youtubeChannelUrl} from '@/theme';
@@ -435,9 +436,10 @@ export default function MainNavigationNoAppBar(props: PageContentsProps) {
 
 function useMainNavigation() {
     const [nav, setNav] = React.useState<Navigation>([]);
+    const [accountType, setAccountType] = React.useState<string>('company');
     const {t, i18n} = useTranslation();
     const [currentLanguage, setCurrentLanguage] = React.useState(i18n.language);
-    const {session, permissionsSet} = usePermissions();
+    const {session, status, permissionsSet} = usePermissions();
 
     React.useEffect(() => {
         const onLang = (lng: string) => setCurrentLanguage(lng);
@@ -446,7 +448,15 @@ function useMainNavigation() {
     }, [i18n]);
 
     React.useEffect(() => {
+        if (status !== 'authenticated') return;
+        Api.requestSession<{ accountType?: string }>({ command: 'profile/get_account' })
+            .then(account => { if (account?.accountType) setAccountType(account.accountType); })
+            .catch(() => {});
+    }, [status]);
+
+    React.useEffect(() => {
         const navigation: Navigation = [];
+        const isIndividual = accountType === 'individual';
 
         // Check if user is superadmin based on admin-specific permissions
         const isSuperAdmin = session?.user && (
@@ -467,11 +477,13 @@ function useMainNavigation() {
         navigation.push({segment: 'schedule', title: t('Schedule'), icon: <CalendarMonthIcon />});
         navigation.push({segment: 'haymnadits', title: t('Haymnadits'), icon: <CorporateFareOutlinedIcon />});
 
-        navigation.push({
-            segment: 'catalog',
-            title: t('Catalogs'),
-            icon: <MenuBookIcon />,
-        });
+        if (!isIndividual) {
+            navigation.push({
+                segment: 'catalog',
+                title: t('Catalogs'),
+                icon: <MenuBookIcon />,
+            });
+        }
 
         if (isSuperAdmin) {
             navigation.push({segment: 'personnel-bank', title: t('Personnel Bank'), icon: <WorkOutlinedIcon />});
@@ -532,7 +544,7 @@ function useMainNavigation() {
         }
 
         setNav(navigation);
-    }, [currentLanguage, session, permissionsSet]);
+    }, [currentLanguage, session, permissionsSet, accountType]);
 
     return {nav};
 }
