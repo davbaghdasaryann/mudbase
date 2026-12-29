@@ -183,8 +183,8 @@ function useMainNavigation() {
 
     React.useEffect(() => {
         if (!session?.user) return;
-        Api.requestSession<{ signupAccountType?: string }>({ command: 'profile/get' })
-            .then(profile => { if (profile?.signupAccountType) setAccountType(profile.signupAccountType); })
+        Api.requestSession<{ accountType?: string }>({ command: 'profile/get_account' })
+            .then(account => { if (account?.accountType) setAccountType(account.accountType); })
             .catch(() => {});
     }, [session?.user]);
 
