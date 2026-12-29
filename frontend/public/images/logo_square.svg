@@ -2,7 +2,7 @@
 <svg
    width="124"
    height="124"
-   viewBox="0 0 32.808329 32.808331"
+   viewBox="0 -8 32.808329 40.808331"
    id="svg9"
    xmlns="http://www.w3.org/2000/svg">
   <defs
@@ -30,5 +30,11 @@
          style="fill:#41a240;fill-opacity:1;fill-rule:evenodd;stroke:none"
          id="path1694" />
     </g>
+  </g>
+  <!-- Christmas hat -->
+  <g id="xmas-hat" transform="rotate(-12, 20, 7)">
+    <polygon points="12,7 28,7 22,-6" fill="#CC2020"/>
+    <ellipse cx="20" cy="7" rx="8.5" ry="2.1" fill="white"/>
+    <circle cx="22" cy="-6.5" r="2.2" fill="white"/>
   </g>
 </svg>
