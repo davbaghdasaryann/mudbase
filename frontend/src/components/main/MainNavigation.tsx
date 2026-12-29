@@ -29,6 +29,7 @@ import { PageContentsProps } from '../PageContents';
 import { useTranslation } from 'react-i18next';
 import Env from '../../env';
 import { usePermissions } from '../../api/auth';
+import * as Api from 'api';
 import { isPathnameEqual } from '../../lib/urllib';
 import { mainNavigationDrawerWidth } from '@/theme';
 import { useTrialExpired } from '@/hooks/useTrialExpired';
@@ -182,11 +183,9 @@ function useMainNavigation() {
 
     React.useEffect(() => {
         if (!session?.user) return;
-        import('api').then(Api =>
-            Api.requestSession<{ signupAccountType?: string }>({ command: 'profile/get' })
-                .then(profile => { if (profile?.signupAccountType) setAccountType(profile.signupAccountType); })
-                .catch(() => {})
-        );
+        Api.requestSession<{ signupAccountType?: string }>({ command: 'profile/get' })
+            .then(profile => { if (profile?.signupAccountType) setAccountType(profile.signupAccountType); })
+            .catch(() => {});
     }, [session?.user]);
 
     React.useEffect(() => {
