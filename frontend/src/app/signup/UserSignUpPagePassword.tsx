@@ -16,9 +16,9 @@ import { useTranslation } from 'react-i18next';
 type AccountType = 'company' | 'individual';
 const LS_KEY = 'mudbase_signup_type';
 
-function TypeCard({ value, current, icon, title, subtitle, onClick }: {
+function TypeCard({ value, current, icon, title, onClick }: {
     value: AccountType; current: AccountType;
-    icon: React.ReactNode; title: string; subtitle: string;
+    icon: React.ReactNode; title: string;
     onClick: () => void;
 }) {
     const selected = value === current;
@@ -37,7 +37,6 @@ function TypeCard({ value, current, icon, title, subtitle, onClick }: {
         >
             <Box sx={{ color: selected ? '#00a3b4' : '#9ca3af', transition: 'color 0.15s' }}>{icon}</Box>
             <Typography sx={{ fontWeight: 600, fontSize: '0.82rem', color: selected ? '#00695c' : '#374151', textAlign: 'center' }}>{title}</Typography>
-            <Typography sx={{ fontSize: '0.68rem', color: 'text.secondary', textAlign: 'center', lineHeight: 1.3 }}>{subtitle}</Typography>
         </Box>
     );
 }
@@ -106,14 +105,12 @@ export default function UserSignUpPagePassword() {
                         value='company' current={accountType}
                         icon={<BusinessOutlinedIcon sx={{ fontSize: 28 }} />}
                         title={t('Legal entity')}
-                        subtitle={t('Company or organization')}
                         onClick={() => setAccountType('company')}
                     />
                     <TypeCard
                         value='individual' current={accountType}
                         icon={<PersonOutlinedIcon sx={{ fontSize: 28 }} />}
                         title={t('Individual')}
-                        subtitle={t('Private person / client')}
                         onClick={() => setAccountType('individual')}
                     />
                 </Box>
