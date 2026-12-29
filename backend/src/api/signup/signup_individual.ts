@@ -38,7 +38,7 @@ registerApiSession('signup/individual', async (req, res, session) => {
 
     await users.updateOne(
         { _id: session.mongoUserId },
-        { $set: { accountId: newAccount._id, role: 'A', isActive: true, permissions: '' } }
+        { $set: { accountId: newAccount._id, role: 'A', isActive: true, permissions: 'EST_USE,EST_CRT,DASH_USE' } }
     );
 
     return respondJsonData(res, newAccount);

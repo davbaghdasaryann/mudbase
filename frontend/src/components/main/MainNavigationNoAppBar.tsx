@@ -436,7 +436,7 @@ export default function MainNavigationNoAppBar(props: PageContentsProps) {
 
 function useMainNavigation() {
     const [nav, setNav] = React.useState<Navigation>([]);
-    const [accountType, setAccountType] = React.useState<string>('company');
+    const [accountType, setAccountType] = React.useState<string | null>(null);
     const {t, i18n} = useTranslation();
     const [currentLanguage, setCurrentLanguage] = React.useState(i18n.language);
     const {session, status, permissionsSet} = usePermissions();
@@ -450,11 +450,12 @@ function useMainNavigation() {
     React.useEffect(() => {
         if (status !== 'authenticated') return;
         Api.requestSession<{ accountType?: string }>({ command: 'profile/get_account' })
-            .then(account => { if (account?.accountType) setAccountType(account.accountType); })
-            .catch(() => {});
+            .then(account => { setAccountType(account?.accountType ?? 'company'); })
+            .catch(() => { setAccountType('company'); });
     }, [status]);
 
     React.useEffect(() => {
+        if (accountType === null) return;
         const navigation: Navigation = [];
         const isIndividual = accountType === 'individual';
 
