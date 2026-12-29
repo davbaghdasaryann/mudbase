@@ -14,6 +14,7 @@ import { useRouter } from 'next/navigation';
 import { authSignOut } from '../../api/auth';
 
 type AccountType = 'company' | 'individual';
+const LS_KEY = 'mudbase_signup_type';
 
 function TypeCard({ value, current, icon, title, subtitle, onClick }: {
     value: AccountType; current: AccountType;
@@ -47,7 +48,9 @@ export default function UserSignUpPageCompany() {
     const form = F.useInputForm();
     const [signUpComplete, setSignUpComplete] = React.useState(false);
     const [busy, setBusy] = React.useState(false);
-    const [accountType, setAccountType] = React.useState<AccountType>('company');
+    const [accountType, setAccountType] = React.useState<AccountType>(() => {
+        try { return (localStorage.getItem(LS_KEY) as AccountType) || 'company'; } catch (_) { return 'company'; }
+    });
     const [selected, setSelected] = React.useState<string[]>([]);
     const selectedRef = React.useRef<string[]>(selected);
 
@@ -80,6 +83,7 @@ export default function UserSignUpPageCompany() {
                 if (selectedRef.current.length === 0 || !evt.isData()) { setBusy(false); return; }
                 await Api.requestSession({ command: 'signup/company', json: { ...evt.data, accountActivity: selectedRef.current } });
             }
+            try { localStorage.removeItem(LS_KEY); } catch (_) {}
             setSignUpComplete(true);
         } finally {
             setBusy(false);
