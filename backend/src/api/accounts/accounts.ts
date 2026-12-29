@@ -105,7 +105,7 @@ registerApiSession('accounts/fetch_active', async (req, res, session) => {
 
     let accounts = Db.getAccountsCollection();
 
-    let query: any = {isActive: true};
+    let query: any = { isActive: true, isDeleted: { $ne: true } };
 
     if (process.env.NODE_ENV === 'production') {
         query.isDev = {$ne: true};
@@ -140,7 +140,7 @@ registerApiSession('accounts/fetch_inactive', async (req, res, session) => {
 
     let cursor;
 
-    let query: any = {isActive: false};
+    let query: any = { isActive: false, isDeleted: { $ne: true } };
 
     if (process.env.NODE_ENV === 'production') {
         query.isDev = {$ne: true};

@@ -87,7 +87,7 @@ export default function ActiveAccountsTab() {
     const onDeleteAccount = React.useCallback(async (accountId: string) => {
         const result = await confirmDialog('Ջնջե՞լ', undefined, { confirmColor: '#DC3741' });
         if (result.isConfirmed) {
-            await Api.requestSession<any>({ command: 'account/delete', args: { accountId } });
+            await Api.requestSession<any>({ command: 'account/delete', args: { accountId, mode: 'soft' } });
             apiData.setApi({ command: 'accounts/fetch_inactive' });
         }
     }, []);
