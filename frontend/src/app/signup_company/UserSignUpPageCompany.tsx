@@ -101,8 +101,8 @@ export default function UserSignUpPageCompany() {
                     <F.InputText id='email' label='Email' xsThird validate='email' required />
                     <F.InputText id='website' label='Website' xsThird />
                     <FormControl component='fieldset' sx={{ mt: 2, width: '100%' }} error={activityError}>
-                        <FormLabel component='legend' sx={{ color: activityError ? 'error.main' : 'text.primary', '&.Mui-focused': { color: 'text.primary' } }}>
-                            {t('Choose Activities')} *{activityError && <span style={{ marginLeft: 8, fontSize: '0.8rem' }}>{t('Please select at least one activity')}</span>}
+                        <FormLabel component='legend' required sx={{ color: activityError ? 'error.main' : 'text.primary', '&.Mui-focused': { color: 'text.primary' } }}>
+                            {t('Choose Activities')}{activityError && <span style={{ marginLeft: 8, fontSize: '0.8rem' }}>{t('Please select at least one activity')}</span>}
                         </FormLabel>
                         <Box display='flex' flexWrap='wrap'>
                             {accountActivities.map(activity => (
