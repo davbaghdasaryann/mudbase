@@ -48,6 +48,9 @@ export default function UserSignUpPagePassword() {
     const [signUpComplete, setSignUpComplete] = React.useState(false);
     const [busy, setBusy] = React.useState(false);
     const [accountType, setAccountType] = React.useState<AccountType>('company');
+    const accountTypeRef = React.useRef<AccountType>('company');
+
+    const handleSetAccountType = (t: AccountType) => { accountTypeRef.current = t; setAccountType(t); };
 
     const onSubmit = React.useCallback(async (evt: F.InputFormEvent) => {
         setBusy(true);
@@ -56,17 +59,18 @@ export default function UserSignUpPagePassword() {
             const confirmPassword = evt.data.confirmPassword;
             if (password !== confirmPassword) { raiseError("Passwords don't match"); return; }
 
-            try { localStorage.setItem(LS_KEY, accountType); } catch (_) {}
+            const type = accountTypeRef.current;
+            try { localStorage.setItem(LS_KEY, type); } catch (_) {}
 
             await Api.requestPublic({
                 command: 'signup/submit',
-                json: { email: evt.data.email, firstName: evt.data.firstName, lastName: evt.data.lastName, password, accountType },
+                json: { email: evt.data.email, firstName: evt.data.firstName, lastName: evt.data.lastName, password, accountType: type },
             });
             setSignUpComplete(true);
         } finally {
             setBusy(false);
         }
-    }, [accountType]);
+    }, []);
 
     const onSubmissionClose = React.useCallback(() => { router.push('/login'); }, [router]);
 
@@ -105,13 +109,13 @@ export default function UserSignUpPagePassword() {
                         value='company' current={accountType}
                         icon={<BusinessOutlinedIcon sx={{ fontSize: 28 }} />}
                         title={t('Legal entity')}
-                        onClick={() => setAccountType('company')}
+                        onClick={() => handleSetAccountType('company')}
                     />
                     <TypeCard
                         value='individual' current={accountType}
                         icon={<PersonOutlinedIcon sx={{ fontSize: 28 }} />}
                         title={t('Individual')}
-                        onClick={() => setAccountType('individual')}
+                        onClick={() => handleSetAccountType('individual')}
                     />
                 </Box>
 
