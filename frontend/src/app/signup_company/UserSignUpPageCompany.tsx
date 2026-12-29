@@ -2,8 +2,6 @@
 
 import React from 'react';
 import { Box, Checkbox, FormControl, FormControlLabel, FormLabel, Stack, Typography } from '@mui/material';
-import BusinessOutlinedIcon from '@mui/icons-material/BusinessOutlined';
-import PersonOutlinedIcon from '@mui/icons-material/PersonOutlined';
 import { useTranslation } from 'react-i18next';
 import * as F from 'tsui/Form';
 import * as Api from 'api';
@@ -15,31 +13,6 @@ import { authSignOut } from '../../api/auth';
 
 type AccountType = 'company' | 'individual';
 const LS_KEY = 'mudbase_signup_type';
-
-function TypeCard({ value, current, icon, title, subtitle, onClick }: {
-    value: AccountType; current: AccountType;
-    icon: React.ReactNode; title: string; subtitle: string;
-    onClick: () => void;
-}) {
-    const selected = value === current;
-    return (
-        <Box
-            onClick={onClick}
-            sx={{
-                flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-                gap: 1, py: 2, px: 1.5, borderRadius: 2, cursor: 'pointer', userSelect: 'none',
-                border: selected ? '2px solid #00a3b4' : '2px solid #e0e0e0',
-                bgcolor: selected ? 'rgba(0,163,180,0.06)' : '#fafafa',
-                transition: 'border-color 0.15s, background-color 0.15s',
-                '&:hover': { borderColor: '#00a3b4', bgcolor: 'rgba(0,163,180,0.04)' },
-            }}
-        >
-            <Box sx={{ color: selected ? '#00a3b4' : '#9ca3af', transition: 'color 0.15s' }}>{icon}</Box>
-            <Typography sx={{ fontWeight: 600, fontSize: '0.9rem', color: selected ? '#00695c' : '#374151' }}>{title}</Typography>
-            <Typography sx={{ fontSize: '0.72rem', color: 'text.secondary', textAlign: 'center', lineHeight: 1.3 }}>{subtitle}</Typography>
-        </Box>
-    );
-}
 
 export default function UserSignUpPageCompany() {
     const { t } = useTranslation();
@@ -113,24 +86,6 @@ export default function UserSignUpPageCompany() {
             loading={busy}
             modeless
         >
-            {/* Account type selector */}
-            <Box sx={{ display: 'flex', gap: 2, mb: 2, width: '100%' }}>
-                <TypeCard
-                    value='company' current={accountType}
-                    icon={<BusinessOutlinedIcon sx={{ fontSize: 32 }} />}
-                    title={t('Legal entity')}
-                    subtitle={t('Company, organization or individual entrepreneur')}
-                    onClick={() => setAccountType('company')}
-                />
-                <TypeCard
-                    value='individual' current={accountType}
-                    icon={<PersonOutlinedIcon sx={{ fontSize: 32 }} />}
-                    title={t('Individual')}
-                    subtitle={t('Private person / client')}
-                    onClick={() => setAccountType('individual')}
-                />
-            </Box>
-
             {accountType === 'company' ? (
                 <>
                     <F.InputText id='companyName' label='Company Name' required xsThird />
