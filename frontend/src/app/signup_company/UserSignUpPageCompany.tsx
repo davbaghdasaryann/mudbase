@@ -140,7 +140,6 @@ export default function UserSignUpPageCompany() {
             ) : (
                 <>
                     <F.InputText id='phoneNumber' label='Phone Number' xsMax validate='tel' />
-                    <F.InputText id='email' label='Email' xsMax validate='email' required />
                 </>
             )}
         </F.PageFormDialog>

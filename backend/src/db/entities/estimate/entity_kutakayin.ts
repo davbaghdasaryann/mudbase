@@ -4,8 +4,10 @@ import { RentayinRow } from './entity_rentayin';
 export interface KutakayinSubcontract {
     rowKey: string;
     rowName: string;
+    volume?: number;
     companyId?: string;
     companyName?: string;
+    unitPrice?: number;
 }
 
 export interface EntityKutakayin {
