@@ -23,11 +23,12 @@ registerApiSession('signup/pending_users', async (req, res, session) => {
         allowed: getPendingUserFields(),
     });
     if (!search) {
-        cursor = pendingUsers.find({_id: {$ne: session.mongoUserId}}, options.getFindOptions());
+        cursor = pendingUsers.find({_id: {$ne: session.mongoUserId}, emailVerified: {$ne: true}}, options.getFindOptions());
     } else {
         cursor = pendingUsers.find(
             {
                 _id: {$ne: session.mongoUserId},
+                emailVerified: {$ne: true},
                 $or: [
                     {email: {$regex: search, $options: 'i'}},
                     {firstName: {$regex: search, $options: 'i'}},
