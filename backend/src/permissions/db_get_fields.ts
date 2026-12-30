@@ -199,6 +199,7 @@ export const getProfileFetchFields = () => [
     Fields.UserMiddleName,
     Fields.UserPhoneNumber,
     'signupAccountType',
+    'profileAvatar',
 ];
 
 export const getUserProfileFetchFields = () => [
