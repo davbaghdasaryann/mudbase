@@ -144,8 +144,7 @@ export default function ActiveAccountsTab() {
                     // {field: 'country', headerName: 'Country', headerAlign: 'left', width: 150},
                     // {field: 'region', headerName: 'Region', headerAlign: 'left', width: 150},
                     { field: 'companyName', headerName: t('Company Name'), headerAlign: 'center', minWidth: 200, flex: 1, disableColumnMenu: true },
-                    // {field: 'lawAddress', headerName: 'Legal Address', headerAlign: 'left', minWidth: 250},
-                    // {field: 'address', headerName: 'Address', headerAlign: 'left', minWidth: 250},
+                    { field: 'accountType', headerName: t('Type'), width: 110, renderCell: (cell) => cell.row.accountType === 'individual' ? t('Individual') : t('Legal entity') },
                     { field: 'companyTin', headerName: t('TIN'), flex: 1 },
                     { field: 'phoneNumber', headerName: t('Phone'), flex: 1 },
                     {
