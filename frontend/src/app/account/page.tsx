@@ -64,6 +64,13 @@ export default function AccountPage() {
     const pageTitle = isIndividual ? t('My Account') : t('My Company');
 
     useEffect(() => {
+        if (isIndividual && value !== 'aboutCompany') {
+            setValue('aboutCompany');
+            localStorage.setItem('selectedTab', 'aboutCompany');
+        }
+    }, [isIndividual]);
+
+    useEffect(() => {
         if (!isIndividual) return;
         Api.requestSession<Api.ApiUser>({ command: 'profile/get' }).then(user => {
             if (user) {
