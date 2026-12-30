@@ -21,6 +21,11 @@ export interface EntityUser {
     passwordResetId?: string;
 
     phoneNumber?: string;
+    birthday?: string;
+    region?: string;
+    city?: string;
+    socialLinks?: { platform: string; url: string }[];
+    activityRegions?: string[];
 
     isActive?: boolean;
 

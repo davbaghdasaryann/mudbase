@@ -49,6 +49,11 @@ export interface ApiUser {
 
     isActive?: boolean;
     profileAvatar?: string;
+    birthday?: string;
+    region?: string;
+    city?: string;
+    socialLinks?: { platform: string; url: string }[];
+    activityRegions?: string[];
 
     chosenPermissions?: ChosenPermissionsMap;
 

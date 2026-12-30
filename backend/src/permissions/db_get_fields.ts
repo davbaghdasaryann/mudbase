@@ -171,10 +171,15 @@ export const getEstimatematerialFields = () => [
 ];
 
 export const getProfileUpdateFields = () => [
-    Fields.UserFirstName, 
+    Fields.UserFirstName,
     Fields.UserMiddleName,
     Fields.UserLastName,
     Fields.UserPhoneNumber,
+    'birthday',
+    'region',
+    'city',
+    'socialLinks',
+    'activityRegions',
 ];
 
 
@@ -200,6 +205,11 @@ export const getProfileFetchFields = () => [
     Fields.UserPhoneNumber,
     'signupAccountType',
     'profileAvatar',
+    'birthday',
+    'region',
+    'city',
+    'socialLinks',
+    'activityRegions',
 ];
 
 export const getUserProfileFetchFields = () => [
