@@ -146,7 +146,7 @@ function SocialLinksTile({ links, onSave }: { links: { platform: string; url: st
     };
 
     const handleAdd = async () => {
-        if (!newUrl.trim()) return;
+        if (!newUrl.trim()) { setAdding(false); setNewUrl(''); return; }
         const next = [...items, { platform: newPlatform, url: newUrl.trim() }];
         setSaving(true);
         try { await onSave(next); setItems(next); setAdding(false); setNewUrl(''); setNewPlatform(SOCIAL_PLATFORMS[0]); }
@@ -154,7 +154,7 @@ function SocialLinksTile({ links, onSave }: { links: { platform: string; url: st
     };
 
     return (
-        <Grid size={12}>
+        <Grid size={{ xs: 12, sm: 6 }}>
             <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, p: 1.5, border: `1px solid ${BORDER_DEFAULT}`, borderRadius: '10px', backgroundColor: '#fff', minHeight: 68 }}>
                 <Box sx={{ width: 38, height: 38, borderRadius: '8px', backgroundColor: ICON_BG, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, mt: 0.25 }}>
                     <LinkIcon sx={{ fontSize: 18, color: BRAND }} />
@@ -221,7 +221,7 @@ function ActivityRegionsTile({ regions, onSave }: { regions: string[]; onSave: (
     };
 
     const handleAdd = async () => {
-        if (!newRegion.trim()) return;
+        if (!newRegion.trim()) { setAdding(false); setNewRegion(''); return; }
         const next = [...items, newRegion.trim()];
         setSaving(true);
         try { await onSave(next); setItems(next); setAdding(false); setNewRegion(''); }
@@ -229,7 +229,7 @@ function ActivityRegionsTile({ regions, onSave }: { regions: string[]; onSave: (
     };
 
     return (
-        <Grid size={12}>
+        <Grid size={{ xs: 12, sm: 6 }}>
             <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, p: 1.5, border: `1px solid ${BORDER_DEFAULT}`, borderRadius: '10px', backgroundColor: '#fff', minHeight: 68 }}>
                 <Box sx={{ width: 38, height: 38, borderRadius: '8px', backgroundColor: ICON_BG, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, mt: 0.25 }}>
                     <MapOutlinedIcon sx={{ fontSize: 18, color: BRAND }} />
