@@ -60,8 +60,9 @@ export default function AccountPage() {
         },
     });
 
+    const accountTypeLoaded = !apiData.loading;
     const isIndividual = apiData.data?.accountType === 'individual';
-    const pageTitle = isIndividual ? t('My Account') : t('My Company');
+    const pageTitle = accountTypeLoaded ? (isIndividual ? t('My Account') : t('My Company')) : '';
 
     useEffect(() => {
         if (isIndividual && value !== 'aboutCompany') {
@@ -79,6 +80,10 @@ export default function AccountPage() {
             }
         });
     }, [isIndividual]);
+
+    if (!accountTypeLoaded) {
+        return <PageContents title='' sx={{ backgroundColor: '#F5F9F9' }} />;
+    }
 
     return (
         <PageContents title={pageTitle} sx={{backgroundColor: '#F5F9F9'}}>
