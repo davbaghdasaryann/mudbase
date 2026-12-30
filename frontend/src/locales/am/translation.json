@@ -63,7 +63,7 @@
   "Users": "Օգտատերեր",
   "Accounts": "Կազմակերպություններ",
   "Account": "Կազմակերպություն",
-  "My Account": "Իմ Կազմակերպությունը",
+  "My Account": "Իմ Հաշիվը",
   "Catalogs": "Շտեմարաններ",
   "Estimates": "Նախահաշիվներ",
   "My Estimates": "Իմ նախահաշիվները",
@@ -913,5 +913,6 @@
   "Individual": "Անհատ",
   "Company, organization or individual entrepreneur": "Կազմակերպություն, Անհատ ձերնարկատար",
   "Private person / client": "Անհնական անդամ",
-  "Company or organization": "Կազմակերպություն"
+  "Company or organization": "Կազմակերպություն",
+  "My Profile": "Իմ Պրոփիլը"
 }

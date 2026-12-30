@@ -8,13 +8,13 @@ import { TabContext, TabList } from '@mui/lab';
 import BusinessOutlinedIcon from '@mui/icons-material/BusinessOutlined';
 import EngineeringOutlinedIcon from '@mui/icons-material/EngineeringOutlined';
 import InventoryOutlinedIcon from '@mui/icons-material/InventoryOutlined';
-import AccountCircleOutlinedIcon from '@mui/icons-material/AccountCircleOutlined';
 
 
 import PageContents from '@/components/PageContents';
 import AccountOffersPage from './AccountOffers';
 import AboutCompanyPage from './AccountAboutCompany';
 import AboutIndividualPage from './AccountAboutIndividual';
+import UserAvatarComponent from '../../components/UserAvatarComponent';
 import { usePermissions } from '../../api/auth';
 
 import * as Api from 'api';
@@ -37,6 +37,7 @@ export default function AccountPage() {
     const savedTab = typeof window !== 'undefined' ? localStorage.getItem('selectedTab') as TabValue | null : null;
     const [value, setValue] = useState<TabValue>(savedTab || defaultTab);
     const [individualName, setIndividualName] = useState<string>('');
+    const [individualUser, setIndividualUser] = useState<Api.ApiUser | undefined>();
 
     useEffect(() => {
         const storedTab = localStorage.getItem('selectedTab') as TabValue | null;
@@ -62,6 +63,16 @@ export default function AccountPage() {
     const isIndividual = apiData.data?.accountType === 'individual';
     const pageTitle = isIndividual ? t('My Account') : t('My Company');
 
+    useEffect(() => {
+        if (!isIndividual) return;
+        Api.requestSession<Api.ApiUser>({ command: 'profile/get' }).then(user => {
+            if (user) {
+                setIndividualUser(user);
+                setIndividualName([user.firstName, user.lastName].filter(Boolean).join(' '));
+            }
+        });
+    }, [isIndividual]);
+
     return (
         <PageContents title={pageTitle} sx={{backgroundColor: '#F5F9F9'}}>
             {isIndividual ? (
@@ -71,13 +82,11 @@ export default function AccountPage() {
                     spacing={{ xs: 1, sm: 4 }}
                     sx={{ w: 1, pl: { xs: 2, sm: 5 }, pr: 2, pb: { xs: 1, sm: 0 } }}
                 >
-                    <Box sx={{
-                        width: 80, height: 80, borderRadius: '50%',
-                        backgroundColor: 'rgba(0,171,190,0.12)',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-                    }}>
-                        <AccountCircleOutlinedIcon sx={{ fontSize: 48, color: '#00abbe' }} />
-                    </Box>
+                    <UserAvatarComponent
+                        user={individualUser}
+                        size={112}
+                        onUploaded={filename => setIndividualUser(prev => prev ? { ...prev, profileAvatar: filename } : prev)}
+                    />
                     <Typography sx={{
                         position: 'relative', bottom: { xs: 0, sm: 28 },
                         fontSize: { xs: '1.2rem', sm: '2.125rem' }, fontWeight: 600,
@@ -95,7 +104,7 @@ export default function AccountPage() {
                 <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
                     <TabList onChange={handleChange}>
                         {isIndividual
-                            ? <Tab icon={<AccountCircleOutlinedIcon />} iconPosition="start" label={t('My Profile')} value='aboutCompany' />
+                            ? <Tab icon={<BusinessOutlinedIcon />} iconPosition="start" label={t('My Profile')} value='aboutCompany' />
                             : <Tab icon={<BusinessOutlinedIcon />} iconPosition="start" label={t('About My Company')} value='aboutCompany' />
                         }
                         {!isIndividual && session?.user && permissionsSet?.has?.('OFF_VW_LOC_LBR') && <Tab icon={<EngineeringOutlinedIcon />} iconPosition="start" label={t('My Labors')} value='labor' />}
