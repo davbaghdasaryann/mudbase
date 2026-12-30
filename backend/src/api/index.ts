@@ -10,6 +10,7 @@ export * from "./account/account_trial_status";
 export * from "./account/account_update";
 export * from "./account/account_upload";
 export * from "./accounts/accounts";
+export * from "./personnel_bank/personnel_bank_individuals";
 export * from "./admin/index";
 export * from "./auth/user_password_reset";
 export * from "./auth/user_psw_change";

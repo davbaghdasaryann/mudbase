@@ -487,7 +487,14 @@ function useMainNavigation() {
         }
 
         if (isSuperAdmin) {
-            navigation.push({segment: 'personnel-bank', title: t('Personnel Bank'), icon: <WorkOutlinedIcon />});
+            navigation.push({
+                segment: 'personnel-bank',
+                title: t('Personnel Bank'),
+                icon: <WorkOutlinedIcon />,
+                children: [
+                    { segment: 'users', title: t('Users'), icon: <PeopleOutlinedIcon /> },
+                ],
+            });
             navigation.push({segment: 'shop', title: t('Shop'), icon: <StorefrontOutlinedIcon />});
         }
 
