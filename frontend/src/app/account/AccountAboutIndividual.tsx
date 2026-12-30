@@ -176,14 +176,15 @@ function SocialLinksTile({ links, onSave }: { links: { platform: string; url: st
                     </Box>
                     {adding ? (
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5, flexWrap: 'wrap' }}>
-                            <Select value={newPlatform} onChange={e => setNewPlatform(e.target.value)} size='small' variant='outlined' sx={{ minWidth: 130, fontSize: '0.85rem' }}>
+                            <Select value={newPlatform} onChange={e => setNewPlatform(e.target.value)} size='small' variant='outlined'
+                                sx={{ minWidth: 130, fontSize: '0.85rem', borderRadius: '8px', '& .MuiOutlinedInput-notchedOutline': { borderRadius: '8px' } }}>
                                 {SOCIAL_PLATFORMS.map(p => <MenuItem key={p} value={p} sx={{ fontSize: '0.85rem' }}>{p}</MenuItem>)}
                             </Select>
                             <TextField
                                 value={newUrl} onChange={e => setNewUrl(e.target.value)}
                                 onKeyDown={e => { if (e.key === 'Enter') handleAdd(); if (e.key === 'Escape') { setAdding(false); setNewUrl(''); } }}
                                 placeholder='URL or username' size='small' variant='outlined' autoFocus
-                                sx={{ flex: 1, minWidth: 140, '& .MuiInputBase-input': { fontSize: '0.85rem' } }}
+                                sx={{ flex: 1, minWidth: 140, '& .MuiInputBase-input': { fontSize: '0.85rem' }, '& .MuiOutlinedInput-root': { borderRadius: '8px' } }}
                             />
                             {saving ? <CircularProgress size={18} sx={{ color: BRAND }} /> : (
                                 <>
@@ -250,7 +251,7 @@ function ActivityRegionsTile({ regions, onSave }: { regions: string[]; onSave: (
                                 value={newRegion} onChange={e => setNewRegion(e.target.value)}
                                 onKeyDown={e => { if (e.key === 'Enter') handleAdd(); if (e.key === 'Escape') { setAdding(false); setNewRegion(''); } }}
                                 placeholder={t('Region or city')} size='small' variant='outlined' autoFocus
-                                sx={{ flex: 1, '& .MuiInputBase-input': { fontSize: '0.85rem' } }}
+                                sx={{ flex: 1, '& .MuiInputBase-input': { fontSize: '0.85rem' }, '& .MuiOutlinedInput-root': { borderRadius: '8px' } }}
                             />
                             {saving ? <CircularProgress size={18} sx={{ color: BRAND }} /> : (
                                 <>
