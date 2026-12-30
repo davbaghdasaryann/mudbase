@@ -1,5 +1,5 @@
 import React from 'react';
-import {usePathname} from 'next/navigation';
+import {usePathname, useRouter} from 'next/navigation';
 
 import {NavigationPageItem, type Navigation} from '@toolpad/core';
 
@@ -440,6 +440,7 @@ function useMainNavigation() {
     const {t, i18n} = useTranslation();
     const [currentLanguage, setCurrentLanguage] = React.useState(i18n.language);
     const {session, status, permissionsSet} = usePermissions();
+    const router = useRouter();
 
     React.useEffect(() => {
         const onLang = (lng: string) => setCurrentLanguage(lng);
@@ -453,6 +454,16 @@ function useMainNavigation() {
             .then(account => { setAccountType(account?.accountType ?? 'company'); })
             .catch(() => { setAccountType('company'); });
     }, [status]);
+
+    React.useEffect(() => {
+        if (accountType !== 'individual') return;
+        try {
+            if (localStorage.getItem('mudbase_first_registered') === '1') {
+                localStorage.removeItem('mudbase_first_registered');
+                router.push('/account');
+            }
+        } catch (_) {}
+    }, [accountType]);
 
     React.useEffect(() => {
         if (accountType === null) return;

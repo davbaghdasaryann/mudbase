@@ -58,6 +58,7 @@ export default function RegisterApprovalPageContents() {
                 password: password,
             },
         }).then(() => {
+            try { localStorage.setItem('mudbase_first_registered', '1'); } catch (_) {}
             router.replace('/login');
         });
 
