@@ -16,7 +16,6 @@ import BadgeIcon from '@mui/icons-material/Badge';
 import RecentActorsOutlinedIcon from '@mui/icons-material/RecentActorsOutlined';
 import CakeOutlinedIcon from '@mui/icons-material/CakeOutlined';
 import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
-import LocationCityOutlinedIcon from '@mui/icons-material/LocationCityOutlined';
 import LinkIcon from '@mui/icons-material/Link';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 import { useTranslation } from 'react-i18next';
@@ -116,6 +115,89 @@ function InlineField({ label, fieldId, value, icon, displayonly, gridSize = { xs
                                 {value || '—'}
                             </Typography>
                             {isClickable && hovered && (
+                                <IconButton size='small' onClick={e => { e.stopPropagation(); startEdit(); }} sx={{ color: 'rgba(0,171,190,0.45)', flexShrink: 0, ml: 1, '&:hover': { color: BRAND } }}>
+                                    <EditOutlinedIcon sx={{ fontSize: 15 }} />
+                                </IconButton>
+                            )}
+                        </Box>
+                    )}
+                </Box>
+            </Box>
+        </Grid>
+    );
+}
+
+// ── Address tile (region + city grouped) ────────────────────────────────────
+function AddressTile({ region, city, onSave }: { region: string; city: string; onSave: (region: string, city: string) => Promise<void> }) {
+    const { t } = useTranslation();
+    const [editing, setEditing] = React.useState(false);
+    const [editRegion, setEditRegion] = React.useState(region);
+    const [editCity, setEditCity] = React.useState(city);
+    const [hovered, setHovered] = React.useState(false);
+    const [saving, setSaving] = React.useState(false);
+
+    React.useEffect(() => { setEditRegion(region); setEditCity(city); }, [region, city]);
+
+    const startEdit = () => { setEditing(true); };
+    const cancel = () => { setEditRegion(region); setEditCity(city); setEditing(false); };
+    const save = async () => {
+        if (editRegion === region && editCity === city) { setEditing(false); return; }
+        setSaving(true);
+        try { await onSave(editRegion, editCity); } finally { setSaving(false); setEditing(false); }
+    };
+    const onKeyDown = (e: React.KeyboardEvent) => {
+        if (e.key === 'Enter') { e.preventDefault(); save(); }
+        if (e.key === 'Escape') cancel();
+    };
+
+    const displayValue = [region, city].filter(Boolean).join(', ');
+    const borderColor = editing ? BORDER_ACTIVE : hovered && !editing ? BORDER_HOVER : BORDER_DEFAULT;
+
+    return (
+        <Grid size={{ xs: 12, sm: 6 }}>
+            <Box
+                onMouseEnter={() => !editing && setHovered(true)}
+                onMouseLeave={() => setHovered(false)}
+                onClick={!editing ? startEdit : undefined}
+                sx={{
+                    display: 'flex', alignItems: 'flex-start', gap: 1.5, p: 1.5,
+                    border: `1px solid ${borderColor}`, borderRadius: '10px',
+                    backgroundColor: editing ? 'rgba(0,171,190,0.015)' : hovered && !editing ? 'rgba(0,171,190,0.02)' : '#fff',
+                    transition: 'border-color 0.18s ease, background-color 0.15s ease',
+                    cursor: !editing ? 'pointer' : 'default',
+                    minHeight: 68,
+                }}
+            >
+                <Box sx={{ width: 38, height: 38, borderRadius: '8px', backgroundColor: editing ? 'rgba(0,171,190,0.18)' : ICON_BG, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, mt: 0.25 }}>
+                    <LocationOnOutlinedIcon sx={{ fontSize: 18, color: BRAND }} />
+                </Box>
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Typography variant='caption' sx={{ display: 'block', color: editing ? BRAND : 'text.disabled', fontSize: '0.70rem', letterSpacing: '0.05em', mb: 0.4, transition: 'color 0.18s ease', userSelect: 'none' }}>
+                        {t('Address')}
+                    </Typography>
+                    {editing ? (
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
+                            <TextField value={editRegion} onChange={e => setEditRegion(e.target.value)} onKeyDown={onKeyDown}
+                                placeholder={t('Region')} size='small' variant='outlined' fullWidth autoFocus
+                                sx={{ '& .MuiInputBase-input': { fontSize: '0.85rem' }, '& .MuiOutlinedInput-root': { borderRadius: '8px' } }} />
+                            <TextField value={editCity} onChange={e => setEditCity(e.target.value)} onKeyDown={onKeyDown}
+                                placeholder={t('City')} size='small' variant='outlined' fullWidth
+                                sx={{ '& .MuiInputBase-input': { fontSize: '0.85rem' }, '& .MuiOutlinedInput-root': { borderRadius: '8px' } }} />
+                            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5 }}>
+                                {saving ? <CircularProgress size={18} sx={{ color: BRAND }} /> : (
+                                    <>
+                                        <IconButton size='small' onClick={save} sx={{ color: BRAND }}><CheckIcon sx={{ fontSize: 17 }} /></IconButton>
+                                        <IconButton size='small' onClick={cancel} sx={{ color: 'text.disabled' }}><CloseIcon sx={{ fontSize: 17 }} /></IconButton>
+                                    </>
+                                )}
+                            </Box>
+                        </Box>
+                    ) : (
+                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: '28px' }}>
+                            <Typography sx={{ fontSize: '0.95rem', fontWeight: 500, color: displayValue ? 'text.secondary' : 'text.disabled' }}>
+                                {displayValue || '—'}
+                            </Typography>
+                            {hovered && (
                                 <IconButton size='small' onClick={e => { e.stopPropagation(); startEdit(); }} sx={{ color: 'rgba(0,171,190,0.45)', flexShrink: 0, ml: 1, '&:hover': { color: BRAND } }}>
                                     <EditOutlinedIcon sx={{ fontSize: 15 }} />
                                 </IconButton>
@@ -336,8 +418,14 @@ export default function AboutIndividualPage({ onNameChanged }: AboutIndividualPa
                     {field('birthday',    t('Birthday'),     <CakeOutlinedIcon />, { inputType: 'date' })}
                     <InlineField label={t('Email')} fieldId='email' value={profile.email ?? ''} icon={<EmailIcon />} displayonly onSave={handleSave} />
                     {field('phoneNumber', t('Phone Number'), <PhoneIcon />)}
-                    {field('region',      t('Region'),       <LocationOnOutlinedIcon />)}
-                    {field('city',        t('City'),         <LocationCityOutlinedIcon />)}
+                    <AddressTile
+                        region={values.region ?? ''}
+                        city={values.city ?? ''}
+                        onSave={async (r, c) => {
+                            await Api.requestSession<any>({ command: 'profile/update', values: { region: r, city: c } });
+                            setValues(prev => ({ ...prev, region: r, city: c }));
+                        }}
+                    />
                     <SocialLinksTile
                         links={profile.socialLinks ?? []}
                         onSave={links => handleSaveArray('socialLinks', links)}
