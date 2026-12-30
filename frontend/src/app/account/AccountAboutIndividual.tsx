@@ -2,8 +2,8 @@
 
 import React from 'react';
 import {
-    Box, Chip, CircularProgress, Grid, IconButton, MenuItem,
-    Select, TextField, Typography,
+    Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent,
+    DialogTitle, Grid, IconButton, MenuItem, Select, TextField, Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import CheckIcon from '@mui/icons-material/Check';
@@ -127,86 +127,86 @@ function InlineField({ label, fieldId, value, icon, displayonly, gridSize = { xs
     );
 }
 
-// ── Address tile (region + city grouped) ────────────────────────────────────
-function AddressTile({ region, city, onSave }: { region: string; city: string; onSave: (region: string, city: string) => Promise<void> }) {
+// ── Address tile → opens modal ───────────────────────────────────────────────
+interface AddressData { region: string; city: string; street: string; building: string; apartment: string; }
+function AddressTile({ data, onSave }: { data: AddressData; onSave: (d: AddressData) => Promise<void> }) {
     const { t } = useTranslation();
-    const [editing, setEditing] = React.useState(false);
-    const [editRegion, setEditRegion] = React.useState(region);
-    const [editCity, setEditCity] = React.useState(city);
+    const [open, setOpen] = React.useState(false);
+    const [draft, setDraft] = React.useState(data);
     const [hovered, setHovered] = React.useState(false);
     const [saving, setSaving] = React.useState(false);
 
-    React.useEffect(() => { setEditRegion(region); setEditCity(city); }, [region, city]);
+    React.useEffect(() => { setDraft(data); }, [data]);
 
-    const startEdit = () => { setEditing(true); };
-    const cancel = () => { setEditRegion(region); setEditCity(city); setEditing(false); };
-    const save = async () => {
-        if (editRegion === region && editCity === city) { setEditing(false); return; }
+    const handleOpen = () => { setDraft(data); setOpen(true); };
+    const handleClose = () => { setOpen(false); };
+    const handleSave = async () => {
         setSaving(true);
-        try { await onSave(editRegion, editCity); } finally { setSaving(false); setEditing(false); }
+        try { await onSave(draft); setOpen(false); } finally { setSaving(false); }
     };
-    const onKeyDown = (e: React.KeyboardEvent) => {
-        if (e.key === 'Enter') { e.preventDefault(); save(); }
-        if (e.key === 'Escape') cancel();
-    };
+    const set = (field: keyof AddressData) => (e: React.ChangeEvent<HTMLInputElement>) =>
+        setDraft(prev => ({ ...prev, [field]: e.target.value }));
 
-    const displayValue = [region, city].filter(Boolean).join(', ');
-    const borderColor = editing ? BORDER_ACTIVE : hovered && !editing ? BORDER_HOVER : BORDER_DEFAULT;
+    const summary = [data.region, data.city, data.street, data.building, data.apartment].filter(Boolean).join(', ');
+    const fieldSx = { '& .MuiInputBase-input': { fontSize: '0.9rem' }, '& .MuiOutlinedInput-root': { borderRadius: '8px' } };
 
     return (
-        <Grid size={{ xs: 12, sm: 6 }}>
-            <Box
-                onMouseEnter={() => !editing && setHovered(true)}
-                onMouseLeave={() => setHovered(false)}
-                onClick={!editing ? startEdit : undefined}
-                sx={{
-                    display: 'flex', alignItems: 'flex-start', gap: 1.5, p: 1.5,
-                    border: `1px solid ${borderColor}`, borderRadius: '10px',
-                    backgroundColor: editing ? 'rgba(0,171,190,0.015)' : hovered && !editing ? 'rgba(0,171,190,0.02)' : '#fff',
-                    transition: 'border-color 0.18s ease, background-color 0.15s ease',
-                    cursor: !editing ? 'pointer' : 'default',
-                    minHeight: 68,
-                }}
-            >
-                <Box sx={{ width: 38, height: 38, borderRadius: '8px', backgroundColor: editing ? 'rgba(0,171,190,0.18)' : ICON_BG, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, mt: 0.25 }}>
-                    <LocationOnOutlinedIcon sx={{ fontSize: 18, color: BRAND }} />
-                </Box>
-                <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography variant='caption' sx={{ display: 'block', color: editing ? BRAND : 'text.disabled', fontSize: '0.70rem', letterSpacing: '0.05em', mb: 0.4, transition: 'color 0.18s ease', userSelect: 'none' }}>
-                        {t('Address')}
-                    </Typography>
-                    {editing ? (
-                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
-                            <TextField value={editRegion} onChange={e => setEditRegion(e.target.value)} onKeyDown={onKeyDown}
-                                placeholder={t('Region')} size='small' variant='outlined' fullWidth autoFocus
-                                sx={{ '& .MuiInputBase-input': { fontSize: '0.85rem' }, '& .MuiOutlinedInput-root': { borderRadius: '8px' } }} />
-                            <TextField value={editCity} onChange={e => setEditCity(e.target.value)} onKeyDown={onKeyDown}
-                                placeholder={t('City')} size='small' variant='outlined' fullWidth
-                                sx={{ '& .MuiInputBase-input': { fontSize: '0.85rem' }, '& .MuiOutlinedInput-root': { borderRadius: '8px' } }} />
-                            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5 }}>
-                                {saving ? <CircularProgress size={18} sx={{ color: BRAND }} /> : (
-                                    <>
-                                        <IconButton size='small' onClick={save} sx={{ color: BRAND }}><CheckIcon sx={{ fontSize: 17 }} /></IconButton>
-                                        <IconButton size='small' onClick={cancel} sx={{ color: 'text.disabled' }}><CloseIcon sx={{ fontSize: 17 }} /></IconButton>
-                                    </>
-                                )}
-                            </Box>
-                        </Box>
-                    ) : (
+        <>
+            <Grid size={{ xs: 12, sm: 6 }}>
+                <Box
+                    onMouseEnter={() => setHovered(true)}
+                    onMouseLeave={() => setHovered(false)}
+                    onClick={handleOpen}
+                    sx={{
+                        display: 'flex', alignItems: 'flex-start', gap: 1.5, p: 1.5,
+                        border: `1px solid ${hovered ? BORDER_HOVER : BORDER_DEFAULT}`, borderRadius: '10px',
+                        backgroundColor: hovered ? 'rgba(0,171,190,0.02)' : '#fff',
+                        transition: 'border-color 0.18s ease, background-color 0.15s ease',
+                        cursor: 'pointer', minHeight: 68,
+                    }}
+                >
+                    <Box sx={{ width: 38, height: 38, borderRadius: '8px', backgroundColor: ICON_BG, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, mt: 0.25 }}>
+                        <LocationOnOutlinedIcon sx={{ fontSize: 18, color: BRAND }} />
+                    </Box>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Typography variant='caption' sx={{ display: 'block', color: 'text.disabled', fontSize: '0.70rem', letterSpacing: '0.05em', mb: 0.4, userSelect: 'none' }}>
+                            {t('Address')}
+                        </Typography>
                         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: '28px' }}>
-                            <Typography sx={{ fontSize: '0.95rem', fontWeight: 500, color: displayValue ? 'text.secondary' : 'text.disabled' }}>
-                                {displayValue || '—'}
+                            <Typography sx={{ fontSize: '0.95rem', fontWeight: 500, color: summary ? 'text.secondary' : 'text.disabled', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                {summary || '—'}
                             </Typography>
                             {hovered && (
-                                <IconButton size='small' onClick={e => { e.stopPropagation(); startEdit(); }} sx={{ color: 'rgba(0,171,190,0.45)', flexShrink: 0, ml: 1, '&:hover': { color: BRAND } }}>
+                                <IconButton size='small' sx={{ color: 'rgba(0,171,190,0.45)', flexShrink: 0, ml: 1, '&:hover': { color: BRAND } }}>
                                     <EditOutlinedIcon sx={{ fontSize: 15 }} />
                                 </IconButton>
                             )}
                         </Box>
-                    )}
+                    </Box>
                 </Box>
-            </Box>
-        </Grid>
+            </Grid>
+
+            <Dialog open={open} onClose={handleClose} maxWidth='xs' fullWidth
+                PaperProps={{ sx: { borderRadius: '14px' } }}>
+                <DialogTitle sx={{ pb: 1, fontWeight: 600, fontSize: '1rem' }}>{t('Address')}</DialogTitle>
+                <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '12px !important' }}>
+                    <TextField label={t('Region')} value={draft.region} onChange={set('region')} size='small' variant='outlined' fullWidth sx={fieldSx} />
+                    <TextField label={t('City')} value={draft.city} onChange={set('city')} size='small' variant='outlined' fullWidth sx={fieldSx} />
+                    <TextField label={t('Street')} value={draft.street} onChange={set('street')} size='small' variant='outlined' fullWidth sx={fieldSx} />
+                    <Box sx={{ display: 'flex', gap: 1.5 }}>
+                        <TextField label={t('Building')} value={draft.building} onChange={set('building')} size='small' variant='outlined' fullWidth sx={fieldSx} />
+                        <TextField label={t('Apartment')} value={draft.apartment} onChange={set('apartment')} size='small' variant='outlined' fullWidth sx={fieldSx} />
+                    </Box>
+                </DialogContent>
+                <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
+                    <Button onClick={handleClose} variant='text' sx={{ color: 'text.secondary', borderRadius: '8px' }}>{t('Cancel')}</Button>
+                    <Button onClick={handleSave} variant='contained' disabled={saving}
+                        sx={{ bgcolor: BRAND, borderRadius: '8px', '&:hover': { bgcolor: '#009aaa' }, minWidth: 90 }}>
+                        {saving ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : t('Save')}
+                    </Button>
+                </DialogActions>
+            </Dialog>
+        </>
     );
 }
 
@@ -377,6 +377,9 @@ export default function AboutIndividualPage({ onNameChanged }: AboutIndividualPa
                 birthday:    data.birthday    ?? '',
                 region:      data.region      ?? '',
                 city:        data.city        ?? '',
+                street:      data.street      ?? '',
+                building:    data.building    ?? '',
+                apartment:   data.apartment   ?? '',
             });
             onNameChanged?.(data.firstName ?? '', data.lastName ?? '');
         });
@@ -419,11 +422,16 @@ export default function AboutIndividualPage({ onNameChanged }: AboutIndividualPa
                     <InlineField label={t('Email')} fieldId='email' value={profile.email ?? ''} icon={<EmailIcon />} displayonly onSave={handleSave} />
                     {field('phoneNumber', t('Phone Number'), <PhoneIcon />)}
                     <AddressTile
-                        region={values.region ?? ''}
-                        city={values.city ?? ''}
-                        onSave={async (r, c) => {
-                            await Api.requestSession<any>({ command: 'profile/update', values: { region: r, city: c } });
-                            setValues(prev => ({ ...prev, region: r, city: c }));
+                        data={{
+                            region:    values.region    ?? '',
+                            city:      values.city      ?? '',
+                            street:    values.street    ?? '',
+                            building:  values.building  ?? '',
+                            apartment: values.apartment ?? '',
+                        }}
+                        onSave={async (d) => {
+                            await Api.requestSession<any>({ command: 'profile/update', values: d });
+                            setValues(prev => ({ ...prev, ...d }));
                         }}
                     />
                     <SocialLinksTile

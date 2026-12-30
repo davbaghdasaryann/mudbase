@@ -178,6 +178,9 @@ export const getProfileUpdateFields = () => [
     'birthday',
     'region',
     'city',
+    'street',
+    'building',
+    'apartment',
     'socialLinks',
     'activityRegions',
 ];
@@ -208,6 +211,9 @@ export const getProfileFetchFields = () => [
     'birthday',
     'region',
     'city',
+    'street',
+    'building',
+    'apartment',
     'socialLinks',
     'activityRegions',
 ];

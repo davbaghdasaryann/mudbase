@@ -52,6 +52,9 @@ export interface ApiUser {
     birthday?: string;
     region?: string;
     city?: string;
+    street?: string;
+    building?: string;
+    apartment?: string;
     socialLinks?: { platform: string; url: string }[];
     activityRegions?: string[];
 

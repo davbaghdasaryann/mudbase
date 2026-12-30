@@ -260,5 +260,8 @@
   "City": "Город",
   "Social Links": "Социальные сети",
   "Places of Activity": "Места деятельности",
-  "Region or city": "Название места"
+  "Region or city": "Название места",
+  "Street": "Улица",
+  "Building": "Дом",
+  "Apartment": "Квартира"
 }
